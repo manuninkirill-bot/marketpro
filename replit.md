@@ -38,8 +38,13 @@ The backend provides a minimal REST API:
 ### Data Storage
 - **Primary Source**: GitHub repository (`manuninkirill-bot/market`) storing product data in folder structure
 - **Caching**: In-memory cache with 60-minute TTL to reduce GitHub API calls
-- **Fallback**: Hardcoded product data when GitHub API is rate-limited or unavailable
+- **Fallback**: Hardcoded product data (13 products) when GitHub API is rate-limited or unavailable
 - **Database Schema**: PostgreSQL schema defined with Drizzle ORM (products and cart_items tables), though current implementation uses GitHub as primary data source
+
+### Product Structure (per user requirement)
+- Each SKU folder in GitHub repo = separate product listing (not variant)
+- Example: Bandicoot Black has 9 SKU folders → 9 separate product listings in catalog
+- Total fallback products: 13 (4 base products + 9 Bandicoot SKUs)
 
 ### Telegram Integration
 - Uses Telegram WebApp SDK for native UI elements

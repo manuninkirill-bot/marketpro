@@ -19,7 +19,7 @@ export interface IStorage {
 // Hardcoded data as ultimate fallback when GitHub API is completely blocked
 const FALLBACK_PRODUCTS: Product[] = [
   {
-    id: "0KDQvtCx0YPRgNCwINCy0YHRgtCw0LLQutCwINCy0L3Rg9GC0YDQtdC90L3Rj9GPIEhlbGlrb24",
+    id: "kobura-vstavka-helikon",
     name: "Кобура вставка внутренняя Helikon",
     description: "Helikon RAT WAIST PACK вместит больше вещей и поможет их лучше организовать. Тактическая сумка спроектирована так, чтобы компактно располагать необходимое оборудование и сливаться с городскими условиями.",
     variants: [
@@ -27,11 +27,125 @@ const FALLBACK_PRODUCTS: Product[] = [
     ]
   },
   {
-    id: "0KDQtdC90YDRjCDRgtCw0LrRgtC40YfQtdGB0LrQuNC5INCy0L3Rg9GC0YDQtdC90L3QuNC5IEhlbGlrb24gSW5uZXIgQmVsdCBTIE0gQmxhY2s",
+    id: "remen-helikon-inner-belt",
     name: "Ремень тактический внутренний Helikon Inner Belt S M Black",
     description: "Внутренний ремень Helikon-Tex Inner Belt S/M Black. Предназначен для использования совместно с внешними тактическими ремнями.",
     variants: [
       { id: "1998183209", sku: "1998183209", price: 2500, color: "Black", images: [] }
+    ]
+  },
+  {
+    id: "sumka-eberlestock-bando-bag",
+    name: "Сумка кобура тактическая поясная Eberlestock Bando Bag Standart Grey",
+    description: "Тактическая поясная сумка Eberlestock Bando Bag Standard Grey. Компактная сумка для скрытого ношения пистолета с быстрым доступом.",
+    variants: [
+      { id: "6867558293", sku: "6867558293", price: 8500, color: "Grey", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D0%BA%D0%BE%D0%B1%D1%83%D1%80%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Eberlestock%20Bando%20Bag%20Standart%20Grey/6867558293.webp",
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D0%BA%D0%BE%D0%B1%D1%83%D1%80%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Eberlestock%20Bando%20Bag%20Standart%20Grey/6867558303.webp",
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D0%BA%D0%BE%D0%B1%D1%83%D1%80%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Eberlestock%20Bando%20Bag%20Standart%20Grey/6867558304.webp"
+      ] }
+    ]
+  },
+  {
+    id: "sumka-helikon-rat-ccw-coyote",
+    name: "Сумка тактическая для пистолета Helikon-Tex Waist Bag RAT CCW Coyote",
+    description: "Тактическая поясная сумка Helikon-Tex Waist Bag RAT Concealed Carry. Предназначена для скрытого ношения пистолета с быстрым доступом.",
+    variants: [
+      { id: "6929345997", sku: "6929345997", price: 7200, color: "Coyote", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%B4%D0%BB%D1%8F%20%D0%BF%D0%B8%D1%81%D1%82%D0%BE%D0%BB%D0%B5%D1%82%D0%B0%20Helikon-Tex%20Waist%20Bag%20RAT%20CCW%20Coyote/6929345997.webp",
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%B4%D0%BB%D1%8F%20%D0%BF%D0%B8%D1%81%D1%82%D0%BE%D0%BB%D0%B5%D1%82%D0%B0%20Helikon-Tex%20Waist%20Bag%20RAT%20CCW%20Coyote/6929346001.webp",
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%B4%D0%BB%D1%8F%20%D0%BF%D0%B8%D1%81%D1%82%D0%BE%D0%BB%D0%B5%D1%82%D0%B0%20Helikon-Tex%20Waist%20Bag%20RAT%20CCW%20Coyote/6929346003.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2027877787",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877787)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2027877787", sku: "2027877787", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202027877787/6705447675.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2027877815",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877815)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2027877815", sku: "2027877815", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877815/6705447675.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2027877897",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877897)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2027877897", sku: "2027877897", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877897/6705447675.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2027877915",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877915)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2027877915", sku: "2027877915", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202027877915/6705447675.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2027877929",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877929)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2027877929", sku: "2027877929", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202027877929/6705447675.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2027877950",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877950)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2027877950", sku: "2027877950", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877950/6705447675.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2029880529",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2029880529)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2029880529", sku: "2029880529", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202029880529/6705447675.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2029880630",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2029880630)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2029880630", sku: "2029880630", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202029880630/6705447675.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2482636882",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2482636882)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2482636882", sku: "2482636882", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202482636882/6705447675.webp"
+      ] }
     ]
   }
 ];
