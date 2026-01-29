@@ -39,7 +39,7 @@ export function ProductCard({ product }: ProductCardProps) {
           )}
           {hasMultipleVariants && (
             <Badge
-              variant="secondary"
+              variant="default"
               className="absolute top-1 right-1 text-[10px] px-1 py-0"
               data-testid={`badge-variants-${product.id}`}
             >
