@@ -49,25 +49,28 @@ export function VariantSelector({ variants, selectedVariant, onSelect }: Variant
       <span className="text-sm font-medium text-muted-foreground" data-testid="variant-selector-label">
         Варианты:
       </span>
-      <div className="flex flex-wrap gap-2" data-testid="variant-selector-options">
+      <div className="flex flex-wrap gap-1" data-testid="variant-selector-options">
         {variants.map((variant) => {
           const colorHex = getColorHex(variant.color);
           return (
-            <Button
+            <button
               key={variant.id}
-              variant={selectedVariant?.id === variant.id ? 'default' : 'outline'}
-              size="sm"
+              className={`inline-flex items-center px-2 py-1 text-xs rounded border transition-colors ${
+                selectedVariant?.id === variant.id 
+                  ? 'bg-primary text-primary-foreground border-primary' 
+                  : 'bg-background border-border hover:bg-muted'
+              }`}
               onClick={() => handleSelect(variant)}
               data-testid={`button-variant-${variant.id}`}
             >
               {colorHex && (
                 <span
-                  className="w-3 h-3 rounded-full mr-2 border border-border flex-shrink-0"
+                  className="w-2.5 h-2.5 rounded-full mr-1.5 border border-border flex-shrink-0"
                   style={{ backgroundColor: colorHex }}
                 />
               )}
               {variant.color || variant.sku}
-            </Button>
+            </button>
           );
         })}
       </div>
