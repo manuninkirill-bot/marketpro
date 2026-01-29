@@ -18,10 +18,10 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <Link href={`/product/${product.id}`} data-testid={`link-product-${product.id}`}>
       <Card
-        className="overflow-hidden cursor-pointer"
+        className="overflow-hidden cursor-pointer border-2 border-primary/40 hover:border-primary h-full"
         data-testid={`card-product-${product.id}`}
       >
-        <div className="aspect-[4/3] relative bg-muted" data-testid={`img-container-${product.id}`}>
+        <div className="aspect-square relative bg-muted" data-testid={`img-container-${product.id}`}>
           {firstImage ? (
             <img
               src={firstImage}
