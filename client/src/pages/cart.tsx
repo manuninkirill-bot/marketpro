@@ -98,7 +98,7 @@ export default function Cart() {
   }
 
   return (
-    <div className="pb-32" data-testid="cart-page">
+    <div data-testid="cart-page">
       <div className="p-4 space-y-3">
         {cartItems.map((item) => (
           <CartItemCard
@@ -108,7 +108,7 @@ export default function Cart() {
         ))}
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-border p-4 safe-bottom">
+      <div className="mt-4 p-4 bg-background border-t border-border">
         <div className="flex items-center justify-between gap-4 mb-3">
           <span className="text-muted-foreground" data-testid="text-item-count">
             {items.reduce((sum, item) => sum + item.quantity, 0)} товаров
@@ -117,15 +117,17 @@ export default function Cart() {
             {total.toLocaleString('ru-RU')} ₽
           </span>
         </div>
-        <Button
-          className="w-full"
-          size="lg"
-          onClick={handleCheckout}
-          data-testid="button-checkout"
-        >
-          Оформить заказ
-          <ArrowRight className="w-5 h-5 ml-2" />
-        </Button>
+        <div className="flex justify-center">
+          <Button
+            className="px-12"
+            size="lg"
+            onClick={handleCheckout}
+            data-testid="button-checkout"
+          >
+            Оформить заказ
+            <ArrowRight className="w-5 h-5 ml-2" />
+          </Button>
+        </div>
       </div>
     </div>
   );
