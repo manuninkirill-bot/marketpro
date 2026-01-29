@@ -21,7 +21,7 @@ export function ProductCard({ product }: ProductCardProps) {
         className="overflow-hidden cursor-pointer"
         data-testid={`card-product-${product.id}`}
       >
-        <div className="aspect-square relative bg-muted" data-testid={`img-container-${product.id}`}>
+        <div className="aspect-[4/3] relative bg-muted" data-testid={`img-container-${product.id}`}>
           {firstImage ? (
             <img
               src={firstImage}
@@ -32,7 +32,7 @@ export function ProductCard({ product }: ProductCardProps) {
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <span className="text-muted-foreground text-sm" data-testid={`text-no-image-${product.id}`}>
+              <span className="text-muted-foreground text-xs" data-testid={`text-no-image-${product.id}`}>
                 Нет фото
               </span>
             </div>
@@ -40,30 +40,28 @@ export function ProductCard({ product }: ProductCardProps) {
           {hasMultipleVariants && (
             <Badge
               variant="secondary"
-              className="absolute top-2 right-2 text-xs"
+              className="absolute top-1 right-1 text-[10px] px-1 py-0"
               data-testid={`badge-variants-${product.id}`}
             >
               {variants.length} вар.
             </Badge>
           )}
         </div>
-        <div className="p-3">
+        <div className="p-2">
           <h3
-            className="font-medium text-sm line-clamp-2 leading-tight mb-2"
+            className="font-medium text-xs line-clamp-2 leading-tight mb-1"
             data-testid={`text-product-name-${product.id}`}
           >
             {product.name}
           </h3>
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="font-semibold text-foreground"
-              data-testid={`text-price-${product.id}`}
-            >
-              {minPrice === maxPrice
-                ? `${minPrice.toLocaleString('ru-RU')} ₽`
-                : `от ${minPrice.toLocaleString('ru-RU')} ₽`}
-            </span>
-          </div>
+          <span
+            className="font-semibold text-sm text-foreground"
+            data-testid={`text-price-${product.id}`}
+          >
+            {minPrice === maxPrice
+              ? `${minPrice.toLocaleString('ru-RU')} ₽`
+              : `от ${minPrice.toLocaleString('ru-RU')} ₽`}
+          </span>
         </div>
       </Card>
     </Link>

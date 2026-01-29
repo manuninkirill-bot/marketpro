@@ -39,8 +39,8 @@ export default function Home() {
   }
 
   return (
-    <div className="p-4" data-testid="catalog-page">
-      <div className="grid grid-cols-2 gap-3">
+    <div className="p-2" data-testid="catalog-page">
+      <div className="grid grid-cols-2 gap-2">
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
