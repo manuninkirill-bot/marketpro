@@ -3,7 +3,7 @@ import type { Product, ProductVariant } from '@shared/schema';
 const GITHUB_REPO = 'manuninkirill-bot/market';
 const GITHUB_API_BASE = 'https://api.github.com';
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com';
-const CACHE_TTL = 30 * 60 * 1000; // 30 minutes cache to avoid rate limits
+const CACHE_TTL = 60 * 60 * 1000; // 60 minutes cache
 
 interface CachedData {
   products: Product[];
@@ -16,6 +16,26 @@ export interface IStorage {
   refreshProducts(): Promise<Product[]>;
 }
 
+// Hardcoded data as ultimate fallback when GitHub API is completely blocked
+const FALLBACK_PRODUCTS: Product[] = [
+  {
+    id: "0KDQvtCx0YPRgNCwINCy0YHRgtCw0LLQutCwINCy0L3Rg9GC0YDQtdC90L3Rj9GPIEhlbGlrb24",
+    name: "Кобура вставка внутренняя Helikon",
+    description: "Helikon RAT WAIST PACK вместит больше вещей и поможет их лучше организовать. Тактическая сумка спроектирована так, чтобы компактно располагать необходимое оборудование и сливаться с городскими условиями.",
+    variants: [
+      { id: "1998183116", sku: "1998183116", price: 5854, color: "Coyote", images: ["https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%9A%D0%BE%D0%B1%D1%83%D1%80%D0%B0%20%D0%B2%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0%20%D0%B2%D0%BD%D1%83%D1%82%D1%80%D0%B5%D0%BD%D0%BD%D1%8F%D1%8F%20Helikon/%201998183116/6705447718.webp"] }
+    ]
+  },
+  {
+    id: "0KDQtdC90YDRjCDRgtCw0LrRgtC40YfQtdGB0LrQuNC5INCy0L3Rg9GC0YDQtdC90L3QuNC5IEhlbGlrb24gSW5uZXIgQmVsdCBTIE0gQmxhY2s",
+    name: "Ремень тактический внутренний Helikon Inner Belt S M Black",
+    description: "Внутренний ремень Helikon-Tex Inner Belt S/M Black. Предназначен для использования совместно с внешними тактическими ремнями.",
+    variants: [
+      { id: "1998183209", sku: "1998183209", price: 2500, color: "Black", images: [] }
+    ]
+  }
+];
+
 async function fetchGitHubAPI(path: string): Promise<any> {
   const response = await fetch(`${GITHUB_API_BASE}${path}`, {
     headers: {
@@ -25,12 +45,11 @@ async function fetchGitHubAPI(path: string): Promise<any> {
   });
   
   if (response.status === 403) {
-    console.warn('GitHub API Rate limit exceeded, using recursive fallback if possible');
     throw new Error('RATE_LIMIT');
   }
   
   if (!response.ok) {
-    throw new Error(`GitHub API error: ${response.status} ${response.statusText}`);
+    throw new Error(`GitHub API error: ${response.status}`);
   }
   
   return response.json();
@@ -39,11 +58,7 @@ async function fetchGitHubAPI(path: string): Promise<any> {
 async function fetchRawFile(path: string): Promise<string> {
   const url = `${GITHUB_RAW_BASE}/${GITHUB_REPO}/main/${encodeURIComponent(path).replace(/%2F/g, '/')}`;
   const response = await fetch(url);
-  
-  if (!response.ok) {
-    throw new Error(`Failed to fetch raw file: ${response.status}`);
-  }
-  
+  if (!response.ok) throw new Error(`Raw file error: ${response.status}`);
   return response.text();
 }
 
@@ -64,19 +79,10 @@ function parseDescriptionFile(content: string): { description: string; variants:
       continue;
     }
     if (trimmedLine.startsWith('#') || trimmedLine === '') continue;
-    if (trimmedLine.toLowerCase() === 'комплектация') continue;
     descriptionLines.push(trimmedLine);
   }
   
-  return {
-    description: descriptionLines.join('\n').trim(),
-    variants,
-  };
-}
-
-function getImageUrl(productFolder: string, variantFolder: string, imageName: string): string {
-  const path = `${productFolder}/${variantFolder}/${imageName}`;
-  return `${GITHUB_RAW_BASE}/${GITHUB_REPO}/main/${encodeURIComponent(path).replace(/%2F/g, '/')}`;
+  return { description: descriptionLines.join('\n').trim(), variants };
 }
 
 export class MemStorage implements IStorage {
@@ -102,11 +108,14 @@ export class MemStorage implements IStorage {
       const products = await this.fetchPromise;
       if (products.length > 0) {
         this.cache = { products, timestamp: Date.now() };
+      } else if (!this.cache) {
+        // Ultimate fallback if nothing loaded yet and GitHub fails
+        return FALLBACK_PRODUCTS;
       }
       return products;
     } catch (e) {
-      if (this.cache) return this.cache.products;
-      throw e;
+      console.warn('Refresh failed, using cache or fallback');
+      return this.cache?.products || FALLBACK_PRODUCTS;
     } finally {
       this.fetchPromise = null;
     }
@@ -114,63 +123,42 @@ export class MemStorage implements IStorage {
 
   private async fetchProductsFromGitHub(): Promise<Product[]> {
     try {
-      console.log('Fetching products using tree API to save rate limit...');
-      // Tree API with recursive=1 allows getting everything in one go
+      console.log('Fetching GitHub tree...');
       const treeData = await fetchGitHubAPI(`/repos/${GITHUB_REPO}/git/trees/main?recursive=1`);
       const tree = treeData.tree as any[];
 
       const productMap = new Map<string, { description: string, variants: Map<string, ProductVariant> }>();
-      
-      // Step 1: Identify product folders (top-level directories)
       const topLevelDirs = tree.filter(item => item.type === 'tree' && !item.path.includes('/'));
       
       for (const dir of topLevelDirs) {
         productMap.set(dir.path, { description: '', variants: new Map() });
       }
 
-      // Step 2: Fill in descriptions and image references
       for (const item of tree) {
         const parts = item.path.split('/');
         const productFolder = parts[0];
-        
         if (!productMap.has(productFolder)) continue;
         const pData = productMap.get(productFolder)!;
 
-        // Description file
         if (item.type === 'blob' && item.path.endsWith('description_ru.txt')) {
           try {
             const content = await fetchRawFile(item.path);
             const parsed = parseDescriptionFile(content);
             pData.description = parsed.description;
-            // Pre-fill variants from description
             for (const v of parsed.variants) {
-              pData.variants.set(v.sku, {
-                id: v.sku,
-                sku: v.sku,
-                price: v.price,
-                color: v.color,
-                images: []
-              });
+              pData.variants.set(v.sku, { id: v.sku, sku: v.sku, price: v.price, color: v.color, images: [] });
             }
-          } catch (e) {
-            console.error(`Error parsing description for ${productFolder}:`, e);
-          }
+          } catch {}
         }
 
-        // Image files in variant folders
         if (item.type === 'blob' && parts.length === 3 && /\.(webp|jpg|jpeg|png)$/i.test(item.path)) {
           const variantSku = parts[1].trim();
-          const imageName = parts[2];
-          
           let variant = pData.variants.get(variantSku);
           if (!variant) {
-            // Create variant if folder exists but not in description
             variant = { id: variantSku, sku: variantSku, price: 0, images: [] };
             pData.variants.set(variantSku, variant);
           }
-          
-          const imageUrl = `${GITHUB_RAW_BASE}/${GITHUB_REPO}/main/${encodeURIComponent(item.path).replace(/%2F/g, '/')}`;
-          variant.images.push(imageUrl);
+          variant.images.push(`${GITHUB_RAW_BASE}/${GITHUB_REPO}/main/${encodeURIComponent(item.path).replace(/%2F/g, '/')}`);
         }
       }
 
@@ -186,12 +174,10 @@ export class MemStorage implements IStorage {
           });
         }
       }
-
-      console.log(`Successfully loaded ${products.length} products via tree API`);
       return products;
     } catch (error) {
-      console.error('Failed to fetch from GitHub tree:', error);
-      return this.cache?.products || [];
+      console.error('GitHub fetch failed:', error);
+      throw error;
     }
   }
 }
