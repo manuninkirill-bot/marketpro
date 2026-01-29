@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest, queryClient } from '@/lib/queryClient';
-import type { Product } from '@shared/schema';
+import type { Product, ProductVariant } from '@shared/schema';
 
 export default function Dashboard() {
   const { toast } = useToast();
@@ -30,9 +30,15 @@ export default function Dashboard() {
   };
 
   const totalProducts = products?.length || 0;
-  const totalVariants = products?.reduce((sum, p) => sum + p.variants.length, 0) || 0;
+  const totalVariants = products?.reduce((sum, p) => {
+    const variants = (p.variants || []) as ProductVariant[];
+    return sum + variants.length;
+  }, 0) || 0;
   const averagePrice = products?.length 
-    ? Math.round(products.reduce((sum, p) => sum + Math.min(...p.variants.map(v => v.price)), 0) / products.length)
+    ? Math.round(products.reduce((sum, p) => {
+        const variants = (p.variants || []) as ProductVariant[];
+        return sum + (variants.length > 0 ? Math.min(...variants.map(v => v.price)) : 0);
+      }, 0) / products.length)
     : 0;
 
   return (
@@ -86,19 +92,23 @@ export default function Dashboard() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {products?.map((product) => (
-              <div key={product.id} className="flex items-center justify-between border-b pb-2 last:border-0">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-sm truncate">{product.name}</p>
-                  <p className="text-xs text-muted-foreground">{product.variants.length} вариант(ов)</p>
+            {products?.map((product) => {
+              const variants = (product.variants || []) as ProductVariant[];
+              const minPrice = variants.length > 0 ? Math.min(...variants.map(v => v.price)) : 0;
+              return (
+                <div key={product.id} className="flex items-center justify-between border-b pb-2 last:border-0">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-sm truncate">{product.name}</p>
+                    <p className="text-xs text-muted-foreground">{variants.length} вариант(ов)</p>
+                  </div>
+                  <div className="text-right ml-4">
+                    <p className="font-semibold text-sm">
+                      {minPrice.toLocaleString('ru-RU')} ₽
+                    </p>
+                  </div>
                 </div>
-                <div className="text-right ml-4">
-                  <p className="font-semibold text-sm">
-                    {Math.min(...product.variants.map(v => v.price)).toLocaleString('ru-RU')} ₽
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </CardContent>
       </Card>
