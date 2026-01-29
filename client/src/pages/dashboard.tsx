@@ -41,6 +41,20 @@ export default function Dashboard() {
       }, 0) / products.length)
     : 0;
 
+  if (isLoading) {
+    return (
+      <div className="p-4 space-y-4">
+        <div className="h-8 w-48 bg-muted animate-pulse rounded" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-32 bg-muted animate-pulse rounded-md" />
+          ))}
+        </div>
+        <div className="h-64 bg-muted animate-pulse rounded-md" />
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 space-y-4" data-testid="dashboard-page">
       <div className="flex items-center justify-between mb-2">
@@ -92,7 +106,14 @@ export default function Dashboard() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {products?.map((product) => {
+            {products?.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <p>Товары не найдены</p>
+                <Button variant="outline" size="sm" className="mt-2" onClick={handleRefresh}>
+                  Попробовать обновить
+                </Button>
+              </div>
+            ) : products?.map((product) => {
               const variants = (product.variants || []) as ProductVariant[];
               const minPrice = variants.length > 0 ? Math.min(...variants.map(v => v.price)) : 0;
               return (
