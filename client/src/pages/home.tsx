@@ -3,6 +3,7 @@ import { Package } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import { ProductGridSkeleton } from '@/components/loading-skeleton';
 import { EmptyState } from '@/components/empty-state';
+import { BannerCarousel } from '@/components/banner-carousel';
 import type { Product } from '@shared/schema';
 
 export default function Home() {
@@ -39,7 +40,8 @@ export default function Home() {
   }
 
   return (
-    <div className="p-1" data-testid="catalog-page">
+    <div className="p-2 space-y-3" data-testid="catalog-page">
+      <BannerCarousel />
       <div className="grid grid-cols-3 gap-1">
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
