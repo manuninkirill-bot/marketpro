@@ -59,22 +59,12 @@ const FALLBACK_PRODUCTS: Product[] = [
     ]
   },
   {
-    id: "bandicoot-2027877787",
-    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877787)",
-    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
-    variants: [
-      { id: "2027877787", sku: "2027877787", price: 4500, color: "Black", images: [
-        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202027877787/6705447675.webp"
-      ] }
-    ]
-  },
-  {
     id: "bandicoot-2027877815",
     name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877815)",
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
       { id: "2027877815", sku: "2027877815", price: 4500, color: "Black", images: [
-        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877815/6705447675.webp"
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877815/7696470816.webp"
       ] }
     ]
   },
@@ -84,27 +74,7 @@ const FALLBACK_PRODUCTS: Product[] = [
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
       { id: "2027877897", sku: "2027877897", price: 4500, color: "Black", images: [
-        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877897/6705447675.webp"
-      ] }
-    ]
-  },
-  {
-    id: "bandicoot-2027877915",
-    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877915)",
-    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
-    variants: [
-      { id: "2027877915", sku: "2027877915", price: 4500, color: "Black", images: [
-        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202027877915/6705447675.webp"
-      ] }
-    ]
-  },
-  {
-    id: "bandicoot-2027877929",
-    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877929)",
-    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
-    variants: [
-      { id: "2027877929", sku: "2027877929", price: 4500, color: "Black", images: [
-        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202027877929/6705447675.webp"
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877897/7091366794.webp"
       ] }
     ]
   },
@@ -114,7 +84,37 @@ const FALLBACK_PRODUCTS: Product[] = [
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
       { id: "2027877950", sku: "2027877950", price: 4500, color: "Black", images: [
-        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877950/6705447675.webp"
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877950/6603111911.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2027877787",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877787)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2027877787", sku: "2027877787", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877815/7696470816.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2027877915",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877915)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2027877915", sku: "2027877915", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877815/7696470816.webp"
+      ] }
+    ]
+  },
+  {
+    id: "bandicoot-2027877929",
+    name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877929)",
+    description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
+    variants: [
+      { id: "2027877929", sku: "2027877929", price: 4500, color: "Black", images: [
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877815/7696470816.webp"
       ] }
     ]
   },
@@ -124,7 +124,7 @@ const FALLBACK_PRODUCTS: Product[] = [
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
       { id: "2029880529", sku: "2029880529", price: 4500, color: "Black", images: [
-        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202029880529/6705447675.webp"
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877815/7696470816.webp"
       ] }
     ]
   },
@@ -134,7 +134,7 @@ const FALLBACK_PRODUCTS: Product[] = [
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
       { id: "2029880630", sku: "2029880630", price: 4500, color: "Black", images: [
-        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202029880630/6705447675.webp"
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877815/7696470816.webp"
       ] }
     ]
   },
@@ -144,7 +144,7 @@ const FALLBACK_PRODUCTS: Product[] = [
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
       { id: "2482636882", sku: "2482636882", price: 4500, color: "Black", images: [
-        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/%202482636882/6705447675.webp"
+        "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Helikon-Tex%20Bandicoot%20Black/2027877815/7696470816.webp"
       ] }
     ]
   }
@@ -260,11 +260,19 @@ export class MemStorage implements IStorage {
             const parsed = parseDescriptionFile(content);
             pData.description = parsed.description;
             for (const v of parsed.variants) {
-              pData.variants.set(v.sku, { id: v.sku, sku: v.sku, price: v.price, color: v.color, images: [] });
+              const existing = pData.variants.get(v.sku);
+              if (existing) {
+                // Update existing variant with price/color but keep images
+                existing.price = v.price;
+                existing.color = v.color;
+              } else {
+                pData.variants.set(v.sku, { id: v.sku, sku: v.sku, price: v.price, color: v.color, images: [] });
+              }
             }
           } catch {}
         }
 
+        // Images in SKU subfolders: ProductFolder/SKU/image.webp
         if (item.type === 'blob' && parts.length === 3 && /\.(webp|jpg|jpeg|png)$/i.test(item.path)) {
           const variantSku = parts[1].trim();
           let variant = pData.variants.get(variantSku);
@@ -272,19 +280,45 @@ export class MemStorage implements IStorage {
             variant = { id: variantSku, sku: variantSku, price: 0, images: [] };
             pData.variants.set(variantSku, variant);
           }
-          variant.images.push(`${GITHUB_RAW_BASE}/${GITHUB_REPO}/main/${encodeURIComponent(item.path).replace(/%2F/g, '/')}`);
+          const imageUrl = `${GITHUB_RAW_BASE}/${GITHUB_REPO}/main/${encodeURIComponent(item.path).replace(/%2F/g, '/')}`;
+          variant.images.push(imageUrl);
+        }
+        
+        // Images directly in product folder: ProductFolder/image.webp (shared across all variants)
+        if (item.type === 'blob' && parts.length === 2 && /\.(webp|jpg|jpeg|png)$/i.test(item.path)) {
+          const imageUrl = `${GITHUB_RAW_BASE}/${GITHUB_REPO}/main/${encodeURIComponent(item.path).replace(/%2F/g, '/')}`;
+          // Store shared images temporarily
+          if (!pData.sharedImages) {
+            (pData as any).sharedImages = [];
+          }
+          (pData as any).sharedImages.push(imageUrl);
         }
       }
 
       const products: Product[] = [];
       for (const [name, data] of Array.from(productMap.entries())) {
-        const variantsArr = Array.from(data.variants.values()).filter((v: ProductVariant) => v.price > 0 || v.images.length > 0);
-        if (variantsArr.length > 0) {
+        const sharedImages = (data as any).sharedImages || [];
+        let variantsArr = Array.from(data.variants.values());
+        
+        // Add shared images to all variants that have no images
+        for (const v of variantsArr) {
+          if (v.images.length === 0 && sharedImages.length > 0) {
+            v.images = [...sharedImages];
+          }
+        }
+        
+        // If no variants but has shared images, create a default variant
+        if (variantsArr.length === 0 && sharedImages.length > 0) {
+          variantsArr = [{ id: 'default', sku: 'default', price: 0, images: sharedImages }];
+        }
+        
+        const filteredVariants = variantsArr.filter((v: ProductVariant) => v.price > 0 || v.images.length > 0);
+        if (filteredVariants.length > 0) {
           products.push({
             id: Buffer.from(name).toString('base64').replace(/[+/=]/g, ''),
             name: name,
             description: data.description,
-            variants: variantsArr as ProductVariant[]
+            variants: filteredVariants as ProductVariant[]
           });
         }
       }
