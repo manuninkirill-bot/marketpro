@@ -67,9 +67,6 @@ export function VariantSelector({ variants, selectedVariant, onSelect }: Variant
                 />
               )}
               {variant.color || variant.sku}
-              <span className="ml-2 opacity-80">
-                {variant.price.toLocaleString('ru-RU')} ₽
-              </span>
             </Button>
           );
         })}
