@@ -1,12 +1,11 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { LogOut, Package, Image, Plus, Edit, Trash2, Save } from 'lucide-react';
+import { LogOut, Package, Image, Plus, Trash2, Save, X, Upload, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
 import { useAdminAuth } from '@/lib/admin-auth';
 import { useToast } from '@/hooks/use-toast';
 import { queryClient, apiRequest } from '@/lib/queryClient';
@@ -19,7 +18,6 @@ export default function Admin() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<AdminTab>('products');
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   if (!isAdmin) {
     navigate('/admin-login');
@@ -50,7 +48,7 @@ export default function Admin() {
             data-testid="button-tab-products"
           >
             <Package className="w-4 h-4 mr-2" />
-            Товары
+            Объявления
           </Button>
           <Button
             variant={activeTab === 'banners' ? 'default' : 'outline'}
@@ -68,16 +66,11 @@ export default function Admin() {
             data-testid="button-tab-add-product"
           >
             <Plus className="w-4 h-4 mr-2" />
-            Добавить товар
+            Новое объявление
           </Button>
         </div>
 
-        {activeTab === 'products' && (
-          <ProductsManager 
-            editingProduct={editingProduct} 
-            setEditingProduct={setEditingProduct} 
-          />
-        )}
+        {activeTab === 'products' && <ProductsManager />}
         {activeTab === 'banners' && <BannersManager />}
         {activeTab === 'add-product' && <AddProduct onSuccess={() => setActiveTab('products')} />}
       </div>
@@ -85,17 +78,13 @@ export default function Admin() {
   );
 }
 
-function ProductsManager({ 
-  editingProduct, 
-  setEditingProduct 
-}: { 
-  editingProduct: Product | null;
-  setEditingProduct: (p: Product | null) => void;
-}) {
+function ProductsManager() {
   const { toast } = useToast();
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
   });
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [editData, setEditData] = useState<{ [key: string]: Product }>({});
 
   const updateMutation = useMutation({
     mutationFn: async (product: Product) => {
@@ -103,8 +92,7 @@ function ProductsManager({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
-      toast({ title: 'Сохранено', description: 'Товар обновлён' });
-      setEditingProduct(null);
+      toast({ title: 'Сохранено', description: 'Объявление обновлено' });
     },
     onError: () => {
       toast({ title: 'Ошибка', description: 'Не удалось сохранить', variant: 'destructive' });
@@ -117,55 +105,212 @@ function ProductsManager({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
-      toast({ title: 'Удалено', description: 'Товар удалён' });
+      toast({ title: 'Удалено', description: 'Объявление удалено' });
     },
   });
+
+  const toggleExpand = (product: Product) => {
+    if (expandedId === product.id) {
+      setExpandedId(null);
+    } else {
+      setExpandedId(product.id);
+      if (!editData[product.id]) {
+        setEditData({ ...editData, [product.id]: { ...product } });
+      }
+    }
+  };
+
+  const updateField = (productId: string, field: keyof Product, value: any) => {
+    setEditData({
+      ...editData,
+      [productId]: { ...editData[productId], [field]: value }
+    });
+  };
+
+  const updateVariantField = (productId: string, variantIndex: number, field: keyof ProductVariant, value: any) => {
+    const product = editData[productId];
+    const variants = [...(product.variants as ProductVariant[])];
+    variants[variantIndex] = { ...variants[variantIndex], [field]: value };
+    setEditData({ ...editData, [productId]: { ...product, variants } });
+  };
+
+  const updateVariantImages = (productId: string, variantIndex: number, images: string[]) => {
+    const product = editData[productId];
+    const variants = [...(product.variants as ProductVariant[])];
+    variants[variantIndex] = { ...variants[variantIndex], images };
+    setEditData({ ...editData, [productId]: { ...product, variants } });
+  };
+
+  const handleSave = (productId: string) => {
+    const product = editData[productId];
+    if (product) {
+      updateMutation.mutate(product);
+    }
+  };
 
   if (isLoading) {
     return <p className="text-muted-foreground">Загрузка...</p>;
   }
 
-  if (editingProduct) {
-    return (
-      <ProductEditor 
-        product={editingProduct} 
-        onSave={(p) => updateMutation.mutate(p)}
-        onCancel={() => setEditingProduct(null)}
-        isPending={updateMutation.isPending}
-      />
-    );
-  }
-
   return (
-    <div className="space-y-2" data-testid="products-list">
+    <div className="space-y-3" data-testid="products-list">
       {products?.map((product) => {
-        const variants = product.variants as ProductVariant[];
+        const isExpanded = expandedId === product.id;
+        const currentData = editData[product.id] || product;
+        const variants = currentData.variants as ProductVariant[];
+
         return (
-          <Card key={product.id} className="border-primary/20">
-            <CardContent className="p-3 flex items-center justify-between gap-2">
+          <Card key={product.id} className="border-primary/30 overflow-hidden">
+            <div 
+              className="p-3 flex items-center justify-between gap-2 cursor-pointer hover:bg-muted/50"
+              onClick={() => toggleExpand(product)}
+            >
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{product.name}</p>
-                <p className="text-xs text-muted-foreground">{variants.length} вариантов</p>
+                <p className="text-xs text-muted-foreground">{(product.variants as ProductVariant[]).length} вариантов</p>
               </div>
-              <div className="flex gap-1">
-                <Button 
-                  size="icon" 
-                  variant="outline"
-                  onClick={() => setEditingProduct(product)}
-                  data-testid={`button-edit-${product.id}`}
-                >
-                  <Edit className="w-4 h-4" />
-                </Button>
-                <Button 
-                  size="icon" 
-                  variant="outline"
-                  onClick={() => deleteMutation.mutate(product.id)}
-                  data-testid={`button-delete-${product.id}`}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+              <div className="flex items-center gap-1">
+                {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
               </div>
-            </CardContent>
+            </div>
+
+            {isExpanded && (
+              <CardContent className="pt-0 pb-4 px-4 border-t space-y-4">
+                <div>
+                  <label className="text-sm font-medium block mb-1">Название</label>
+                  <Input 
+                    value={currentData.name} 
+                    onChange={(e) => updateField(product.id, 'name', e.target.value)} 
+                    data-testid={`input-name-${product.id}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium block mb-1">Категория</label>
+                  <Input 
+                    value={currentData.category || ''} 
+                    onChange={(e) => updateField(product.id, 'category', e.target.value)}
+                    data-testid={`input-category-${product.id}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium block mb-1">Описание</label>
+                  <Textarea 
+                    value={currentData.description || ''} 
+                    onChange={(e) => updateField(product.id, 'description', e.target.value)}
+                    rows={8}
+                    className="resize-y min-h-[150px]"
+                    data-testid={`input-description-${product.id}`}
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium block mb-2">Варианты ({variants.length})</label>
+                  <div className="space-y-4">
+                    {variants.map((variant, vIndex) => (
+                      <div key={variant.id} className="border rounded-lg p-3 space-y-3 bg-muted/30">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="text-xs text-muted-foreground">Цвет</label>
+                            <Input
+                              value={variant.color || ''}
+                              onChange={(e) => updateVariantField(product.id, vIndex, 'color', e.target.value)}
+                              className="mt-1"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-xs text-muted-foreground">Цена</label>
+                            <Input
+                              type="number"
+                              value={variant.price}
+                              onChange={(e) => updateVariantField(product.id, vIndex, 'price', Number(e.target.value))}
+                              className="mt-1"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-xs text-muted-foreground">SKU</label>
+                          <Input
+                            value={variant.sku}
+                            onChange={(e) => updateVariantField(product.id, vIndex, 'sku', e.target.value)}
+                            className="mt-1"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-xs text-muted-foreground block mb-2">
+                            Фото ({variant.images?.length || 0})
+                          </label>
+                          <div className="grid grid-cols-4 gap-2">
+                            {variant.images?.slice(0, 8).map((img, imgIndex) => (
+                              <div key={imgIndex} className="relative group aspect-square">
+                                <img 
+                                  src={img} 
+                                  alt="" 
+                                  className="w-full h-full object-cover rounded border"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const newImages = variant.images?.filter((_, i) => i !== imgIndex) || [];
+                                    updateVariantImages(product.id, vIndex, newImages);
+                                  }}
+                                  className="absolute -top-1 -right-1 bg-destructive text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="mt-2">
+                            <Input
+                              placeholder="Добавить URL фото..."
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  const input = e.target as HTMLInputElement;
+                                  if (input.value) {
+                                    const newImages = [...(variant.images || []), input.value];
+                                    updateVariantImages(product.id, vIndex, newImages);
+                                    input.value = '';
+                                  }
+                                }
+                              }}
+                              className="text-sm"
+                            />
+                            <p className="text-xs text-muted-foreground mt-1">Нажмите Enter для добавления</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <Button 
+                    onClick={() => handleSave(product.id)} 
+                    disabled={updateMutation.isPending}
+                    data-testid={`button-save-${product.id}`}
+                  >
+                    <Save className="w-4 h-4 mr-2" />
+                    {updateMutation.isPending ? 'Сохранение...' : 'Сохранить'}
+                  </Button>
+                  <Button 
+                    variant="destructive"
+                    onClick={() => {
+                      if (confirm('Удалить это объявление?')) {
+                        deleteMutation.mutate(product.id);
+                      }
+                    }}
+                    data-testid={`button-delete-${product.id}`}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Удалить
+                  </Button>
+                </div>
+              </CardContent>
+            )}
           </Card>
         );
       })}
@@ -173,117 +318,8 @@ function ProductsManager({
   );
 }
 
-function ProductEditor({ 
-  product, 
-  onSave, 
-  onCancel,
-  isPending 
-}: { 
-  product: Product;
-  onSave: (p: Product) => void;
-  onCancel: () => void;
-  isPending: boolean;
-}) {
-  const [name, setName] = useState(product.name);
-  const [description, setDescription] = useState(product.description || '');
-  const [category, setCategory] = useState(product.category || '');
-  const [variants, setVariants] = useState<ProductVariant[]>(product.variants as ProductVariant[]);
-
-  const handleSave = () => {
-    onSave({
-      ...product,
-      name,
-      description,
-      category,
-      variants,
-    });
-  };
-
-  const updateVariant = (index: number, field: keyof ProductVariant, value: any) => {
-    const newVariants = [...variants];
-    newVariants[index] = { ...newVariants[index], [field]: value };
-    setVariants(newVariants);
-  };
-
-  return (
-    <Card data-testid="product-editor">
-      <CardHeader>
-        <CardTitle className="text-lg">Редактирование товара</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div>
-          <label className="text-sm font-medium">Название</label>
-          <Input 
-            value={name} 
-            onChange={(e) => setName(e.target.value)} 
-            data-testid="input-product-name"
-          />
-        </div>
-        <div>
-          <label className="text-sm font-medium">Категория</label>
-          <Input 
-            value={category} 
-            onChange={(e) => setCategory(e.target.value)}
-            data-testid="input-product-category"
-          />
-        </div>
-        <div>
-          <label className="text-sm font-medium">Описание</label>
-          <Textarea 
-            value={description} 
-            onChange={(e) => setDescription(e.target.value)}
-            rows={4}
-            data-testid="input-product-description"
-          />
-        </div>
-
-        <div>
-          <label className="text-sm font-medium mb-2 block">Варианты ({variants.length})</label>
-          <div className="space-y-2 max-h-60 overflow-y-auto">
-            {variants.map((variant, index) => (
-              <div key={variant.id} className="border rounded p-2 space-y-2">
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Цвет"
-                    value={variant.color || ''}
-                    onChange={(e) => updateVariant(index, 'color', e.target.value)}
-                    className="flex-1"
-                  />
-                  <Input
-                    placeholder="Цена"
-                    type="number"
-                    value={variant.price}
-                    onChange={(e) => updateVariant(index, 'price', Number(e.target.value))}
-                    className="w-24"
-                  />
-                </div>
-                <Input
-                  placeholder="SKU"
-                  value={variant.sku}
-                  onChange={(e) => updateVariant(index, 'sku', e.target.value)}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex gap-2">
-          <Button onClick={handleSave} disabled={isPending} data-testid="button-save-product">
-            <Save className="w-4 h-4 mr-2" />
-            {isPending ? 'Сохранение...' : 'Сохранить'}
-          </Button>
-          <Button variant="outline" onClick={onCancel}>
-            Отмена
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 function BannersManager() {
   const { toast } = useToast();
-  const [bannerUrls, setBannerUrls] = useState(['', '', '']);
 
   const handleUpload = async (index: number, file: File) => {
     const formData = new FormData();
@@ -339,7 +375,8 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
   const [color, setColor] = useState('');
   const [price, setPrice] = useState('');
   const [sku, setSku] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [newImageUrl, setNewImageUrl] = useState('');
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -347,20 +384,32 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/products'] });
-      toast({ title: 'Создано', description: 'Товар добавлен' });
+      toast({ title: 'Создано', description: 'Объявление добавлено' });
       setName('');
       setDescription('');
       setCategory('');
       setColor('');
       setPrice('');
       setSku('');
-      setImageUrl('');
+      setImageUrls([]);
+      setNewImageUrl('');
       onSuccess();
     },
     onError: () => {
-      toast({ title: 'Ошибка', description: 'Не удалось создать товар', variant: 'destructive' });
+      toast({ title: 'Ошибка', description: 'Не удалось создать объявление', variant: 'destructive' });
     },
   });
+
+  const addImageUrl = () => {
+    if (newImageUrl && imageUrls.length < 15) {
+      setImageUrls([...imageUrls, newImageUrl]);
+      setNewImageUrl('');
+    }
+  };
+
+  const removeImageUrl = (index: number) => {
+    setImageUrls(imageUrls.filter((_, i) => i !== index));
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -376,7 +425,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
         color,
         price: Number(price),
         sku,
-        images: imageUrl ? [imageUrl] : [],
+        images: imageUrls,
       }],
     });
   };
@@ -384,7 +433,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
   return (
     <Card data-testid="add-product-form">
       <CardHeader>
-        <CardTitle className="text-lg">Добавить новый товар</CardTitle>
+        <CardTitle className="text-lg">Новое объявление</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -397,6 +446,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
               data-testid="input-new-name"
             />
           </div>
+
           <div>
             <label className="text-sm font-medium">Категория</label>
             <Input 
@@ -406,16 +456,19 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
               data-testid="input-new-category"
             />
           </div>
+
           <div>
             <label className="text-sm font-medium">Описание</label>
             <Textarea 
               value={description} 
               onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-              placeholder="Описание товара"
+              rows={8}
+              className="resize-y min-h-[150px]"
+              placeholder="Подробное описание товара..."
               data-testid="input-new-description"
             />
           </div>
+
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="text-sm font-medium">Цвет</label>
@@ -437,6 +490,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
               />
             </div>
           </div>
+
           <div>
             <label className="text-sm font-medium">Артикул (SKU) *</label>
             <Input 
@@ -446,18 +500,71 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
               data-testid="input-new-sku"
             />
           </div>
+
           <div>
-            <label className="text-sm font-medium">URL изображения</label>
-            <Input 
-              value={imageUrl} 
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="https://..."
-              data-testid="input-new-image"
-            />
+            <label className="text-sm font-medium block mb-2">
+              Фото ({imageUrls.length}/15)
+            </label>
+            
+            {imageUrls.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 mb-3">
+                {imageUrls.map((url, index) => (
+                  <div key={index} className="relative group aspect-square">
+                    <img 
+                      src={url} 
+                      alt="" 
+                      className="w-full h-full object-cover rounded border"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect fill="%23ddd" width="100" height="100"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23999">?</text></svg>';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeImageUrl(index)}
+                      className="absolute -top-1 -right-1 bg-destructive text-white rounded-full w-5 h-5 flex items-center justify-center"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                    <span className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs text-center py-0.5">
+                      {index + 1}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {imageUrls.length < 15 && (
+              <div className="flex gap-2">
+                <Input 
+                  value={newImageUrl}
+                  onChange={(e) => setNewImageUrl(e.target.value)}
+                  placeholder="https://... (URL фото)"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addImageUrl();
+                    }
+                  }}
+                  data-testid="input-new-image-url"
+                />
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={addImageUrl}
+                  disabled={!newImageUrl}
+                >
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground mt-1">
+              Можно добавить до 15 фото. Нажмите + или Enter для добавления.
+            </p>
           </div>
-          <Button type="submit" disabled={createMutation.isPending} data-testid="button-create-product">
+
+          <Button type="submit" disabled={createMutation.isPending} className="w-full" data-testid="button-create-product">
             <Plus className="w-4 h-4 mr-2" />
-            {createMutation.isPending ? 'Создание...' : 'Создать товар'}
+            {createMutation.isPending ? 'Создание...' : 'Создать объявление'}
           </Button>
         </form>
       </CardContent>
