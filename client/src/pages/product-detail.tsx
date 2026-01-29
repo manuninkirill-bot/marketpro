@@ -113,10 +113,10 @@ export default function ProductDetail() {
             onSelect={setSelectedVariant}
           />
 
-          <div className="pt-2">
-            <h2 className="font-medium mb-2" data-testid="text-description-label">Описание</h2>
+          <div className="pt-4 border-t border-border">
+            <h2 className="font-semibold text-base mb-3" data-testid="text-description-label">Описание</h2>
             <p
-              className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed"
+              className="text-sm text-foreground/80 whitespace-pre-line leading-6"
               data-testid="text-product-description"
             >
               {product.description}
