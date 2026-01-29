@@ -26,13 +26,15 @@ export function Header() {
         </Link>
 
         <div className="flex items-center gap-1">
-          {!isDashboardPage && (
-            <Link href="/dashboard" data-testid="link-dashboard">
-              <Button variant="ghost" size="icon">
-                <LayoutDashboard className="w-5 h-5" />
-              </Button>
-            </Link>
-          )}
+          <Link href="/dashboard" data-testid="link-dashboard">
+            <Button 
+              variant={isDashboardPage ? "secondary" : "ghost"} 
+              size="icon"
+              className={isDashboardPage ? "bg-secondary" : ""}
+            >
+              <LayoutDashboard className="w-5 h-5" />
+            </Button>
+          </Link>
 
           {!isCartPage && (
             <Link href="/cart" data-testid="link-cart">
