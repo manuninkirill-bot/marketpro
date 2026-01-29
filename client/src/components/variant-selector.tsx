@@ -3,6 +3,33 @@ import { cn } from '@/lib/utils';
 import type { ProductVariant } from '@shared/schema';
 import { hapticFeedback } from '@/lib/telegram';
 
+const colorMap: Record<string, string> = {
+  'Black': '#1a1a1a',
+  'Multicam Black': '#2d2d2d',
+  'Lava Red Black': '#8b0000',
+  'Shadow Grey': '#6b6b6b',
+  'Shadow Grey/Black': '#4a4a4a',
+  'Coyote': '#b8860b',
+  'Multicam': '#8b7355',
+  'Multicam Tropic': '#3d5c3d',
+  'PenCott Wildwood': '#6b8e23',
+  'Rhodesian Camo': '#7c6955',
+  'Tiger Stripe': '#556b2f',
+  'Black/Olive': '#3d4d3d',
+  'Adaptive Green': '#4a5d4a',
+  'Coyote/Adaptive Green': '#8b7b55',
+  'Black/Shadow Grey': '#3a3a3a',
+  'PL Woodland': '#4a5d4a',
+  'Olive Green': '#556b2f',
+  'Earth Brown/Clay': '#8b6914',
+  'Vegetato': '#6b7b3d',
+};
+
+function getColorHex(colorName: string | undefined): string | null {
+  if (!colorName) return null;
+  return colorMap[colorName] || null;
+}
+
 interface VariantSelectorProps {
   variants: ProductVariant[];
   selectedVariant: ProductVariant | null;
@@ -23,20 +50,29 @@ export function VariantSelector({ variants, selectedVariant, onSelect }: Variant
         Варианты:
       </span>
       <div className="flex flex-wrap gap-2" data-testid="variant-selector-options">
-        {variants.map((variant) => (
-          <Button
-            key={variant.id}
-            variant={selectedVariant?.id === variant.id ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => handleSelect(variant)}
-            data-testid={`button-variant-${variant.id}`}
-          >
-            {variant.color || variant.sku}
-            <span className="ml-2 opacity-80">
-              {variant.price.toLocaleString('ru-RU')} ₽
-            </span>
-          </Button>
-        ))}
+        {variants.map((variant) => {
+          const colorHex = getColorHex(variant.color);
+          return (
+            <Button
+              key={variant.id}
+              variant={selectedVariant?.id === variant.id ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => handleSelect(variant)}
+              data-testid={`button-variant-${variant.id}`}
+            >
+              {colorHex && (
+                <span
+                  className="w-3 h-3 rounded-full mr-2 border border-border flex-shrink-0"
+                  style={{ backgroundColor: colorHex }}
+                />
+              )}
+              {variant.color || variant.sku}
+              <span className="ml-2 opacity-80">
+                {variant.price.toLocaleString('ru-RU')} ₽
+              </span>
+            </Button>
+          );
+        })}
       </div>
     </div>
   );
