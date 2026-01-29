@@ -14,6 +14,9 @@ export interface IStorage {
   getProducts(): Promise<Product[]>;
   getProduct(id: string): Promise<Product | undefined>;
   refreshProducts(): Promise<Product[]>;
+  updateProduct(id: string, data: Partial<Product>): Promise<Product | undefined>;
+  deleteProduct(id: string): Promise<boolean>;
+  createProduct(data: Omit<Product, 'id'>): Promise<Product>;
 }
 
 // Hardcoded data as ultimate fallback when GitHub API is completely blocked
@@ -22,6 +25,7 @@ const FALLBACK_PRODUCTS: Product[] = [
     id: "kobura-vstavka-helikon",
     name: "Кобура вставка внутренняя Helikon",
     description: "Helikon RAT WAIST PACK вместит больше вещей и поможет их лучше организовать. Тактическая сумка спроектирована так, чтобы компактно располагать необходимое оборудование и сливаться с городскими условиями.",
+    category: "Кобуры",
     variants: [
       { id: "1998183116", sku: "1998183116", price: 5854, color: "Coyote", images: ["https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%9A%D0%BE%D0%B1%D1%83%D1%80%D0%B0%20%D0%B2%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0%20%D0%B2%D0%BD%D1%83%D1%82%D1%80%D0%B5%D0%BD%D0%BD%D1%8F%D1%8F%20Helikon/%201998183116/6705447718.webp"] }
     ]
@@ -30,6 +34,7 @@ const FALLBACK_PRODUCTS: Product[] = [
     id: "remen-helikon-inner-belt",
     name: "Ремень тактический внутренний Helikon Inner Belt S M Black",
     description: "Внутренний ремень Helikon-Tex Inner Belt S/M Black. Предназначен для использования совместно с внешними тактическими ремнями.",
+    category: "Ремни",
     variants: [
       { id: "1998183209", sku: "1998183209", price: 2500, color: "Black", images: [] }
     ]
@@ -38,6 +43,7 @@ const FALLBACK_PRODUCTS: Product[] = [
     id: "sumka-eberlestock-bando-bag",
     name: "Сумка кобура тактическая поясная Eberlestock Bando Bag Standart Grey",
     description: "Тактическая поясная сумка Eberlestock Bando Bag Standard Grey. Компактная сумка для скрытого ношения пистолета с быстрым доступом.",
+    category: "CCW сумки",
     variants: [
       { id: "6867558293", sku: "6867558293", price: 8500, color: "Grey", images: [
         "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D0%BA%D0%BE%D0%B1%D1%83%D1%80%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D0%BE%D1%8F%D1%81%D0%BD%D0%B0%D1%8F%20Eberlestock%20Bando%20Bag%20Standart%20Grey/6867558293.webp",
@@ -50,6 +56,7 @@ const FALLBACK_PRODUCTS: Product[] = [
     id: "sumka-helikon-rat-ccw-coyote",
     name: "Сумка тактическая для пистолета Helikon-Tex Waist Bag RAT CCW Coyote",
     description: "Тактическая поясная сумка Helikon-Tex Waist Bag RAT Concealed Carry. Предназначена для скрытого ношения пистолета с быстрым доступом.",
+    category: "CCW сумки",
     variants: [
       { id: "6929345997", sku: "6929345997", price: 7200, color: "Coyote", images: [
         "https://raw.githubusercontent.com/manuninkirill-bot/market/main/%D0%A1%D1%83%D0%BC%D0%BA%D0%B0%20%D1%82%D0%B0%D0%BA%D1%82%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B0%D1%8F%20%D0%B4%D0%BB%D1%8F%20%D0%BF%D0%B8%D1%81%D1%82%D0%BE%D0%BB%D0%B5%D1%82%D0%B0%20Helikon-Tex%20Waist%20Bag%20RAT%20CCW%20Coyote/6929345997.webp",
@@ -60,6 +67,7 @@ const FALLBACK_PRODUCTS: Product[] = [
   },
   {
     id: "bandicoot-2027877815",
+    category: "Сумки",
     name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877815)",
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
@@ -70,6 +78,7 @@ const FALLBACK_PRODUCTS: Product[] = [
   },
   {
     id: "bandicoot-2027877897",
+    category: "Сумки",
     name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877897)",
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
@@ -80,6 +89,7 @@ const FALLBACK_PRODUCTS: Product[] = [
   },
   {
     id: "bandicoot-2027877950",
+    category: "Сумки",
     name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877950)",
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
@@ -90,6 +100,7 @@ const FALLBACK_PRODUCTS: Product[] = [
   },
   {
     id: "bandicoot-2027877787",
+    category: "Сумки",
     name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877787)",
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
@@ -100,6 +111,7 @@ const FALLBACK_PRODUCTS: Product[] = [
   },
   {
     id: "bandicoot-2027877915",
+    category: "Сумки",
     name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877915)",
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
@@ -110,6 +122,7 @@ const FALLBACK_PRODUCTS: Product[] = [
   },
   {
     id: "bandicoot-2027877929",
+    category: "Сумки",
     name: "Сумка Helikon-Tex Bandicoot Black (арт. 2027877929)",
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
@@ -120,6 +133,7 @@ const FALLBACK_PRODUCTS: Product[] = [
   },
   {
     id: "bandicoot-2029880529",
+    category: "Сумки",
     name: "Сумка Helikon-Tex Bandicoot Black (арт. 2029880529)",
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
@@ -130,6 +144,7 @@ const FALLBACK_PRODUCTS: Product[] = [
   },
   {
     id: "bandicoot-2029880630",
+    category: "Сумки",
     name: "Сумка Helikon-Tex Bandicoot Black (арт. 2029880630)",
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
@@ -140,6 +155,7 @@ const FALLBACK_PRODUCTS: Product[] = [
   },
   {
     id: "bandicoot-2482636882",
+    category: "Сумки",
     name: "Сумка Helikon-Tex Bandicoot Black (арт. 2482636882)",
     description: "Компактная тактическая поясная сумка Helikon-Tex Bandicoot. Идеальна для повседневного использования и скрытого ношения.",
     variants: [
@@ -318,6 +334,7 @@ export class MemStorage implements IStorage {
             id: Buffer.from(name).toString('base64').replace(/[+/=]/g, ''),
             name: name,
             description: data.description,
+            category: '',
             variants: filteredVariants as ProductVariant[]
           });
         }
@@ -327,6 +344,40 @@ export class MemStorage implements IStorage {
       console.error('GitHub fetch failed:', error);
       throw error;
     }
+  }
+
+  async updateProduct(id: string, data: Partial<Product>): Promise<Product | undefined> {
+    if (!this.cache) await this.getProducts();
+    const products = this.cache?.products || [];
+    const index = products.findIndex(p => p.id === id);
+    if (index === -1) return undefined;
+    
+    const updated = { ...products[index], ...data, id };
+    products[index] = updated;
+    this.cache = { products, timestamp: Date.now() };
+    return updated;
+  }
+
+  async deleteProduct(id: string): Promise<boolean> {
+    if (!this.cache) await this.getProducts();
+    const products = this.cache?.products || [];
+    const index = products.findIndex(p => p.id === id);
+    if (index === -1) return false;
+    
+    products.splice(index, 1);
+    this.cache = { products, timestamp: Date.now() };
+    return true;
+  }
+
+  async createProduct(data: Omit<Product, 'id'>): Promise<Product> {
+    if (!this.cache) await this.getProducts();
+    const products = this.cache?.products || [];
+    
+    const id = `admin-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    const newProduct: Product = { ...data, id } as Product;
+    products.push(newProduct);
+    this.cache = { products, timestamp: Date.now() };
+    return newProduct;
   }
 }
 

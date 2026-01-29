@@ -19,6 +19,7 @@ export const products = pgTable('products', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   description: text('description').notNull().default(''),
+  category: text('category').default(''),
   variants: jsonb('variants').$type<ProductVariant[]>().notNull().default([]),
 });
 

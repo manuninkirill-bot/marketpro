@@ -59,5 +59,52 @@ export async function registerRoutes(
     }
   });
 
+  // Admin API endpoints
+  app.patch('/api/admin/products/:id', async (req, res) => {
+    try {
+      const updated = await storage.updateProduct(req.params.id, req.body);
+      if (!updated) {
+        return res.status(404).json({ error: 'Product not found' });
+      }
+      res.json(updated);
+    } catch (error) {
+      console.error('Error updating product:', error);
+      res.status(500).json({ error: 'Failed to update product' });
+    }
+  });
+
+  app.delete('/api/admin/products/:id', async (req, res) => {
+    try {
+      const deleted = await storage.deleteProduct(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: 'Product not found' });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error deleting product:', error);
+      res.status(500).json({ error: 'Failed to delete product' });
+    }
+  });
+
+  app.post('/api/admin/products', async (req, res) => {
+    try {
+      const { name, description, category, variants } = req.body;
+      const variantsWithIds = variants.map((v: any, i: number) => ({
+        ...v,
+        id: v.id || `variant-${Date.now()}-${i}`,
+      }));
+      const product = await storage.createProduct({
+        name,
+        description: description || '',
+        category: category || '',
+        variants: variantsWithIds,
+      });
+      res.json(product);
+    } catch (error) {
+      console.error('Error creating product:', error);
+      res.status(500).json({ error: 'Failed to create product' });
+    }
+  });
+
   return httpServer;
 }
