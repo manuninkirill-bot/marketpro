@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'wouter';
-import { ShoppingCart, Store } from 'lucide-react';
+import { ShoppingCart, Store, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCart } from '@/lib/cart';
@@ -9,6 +9,7 @@ export function Header() {
   const { getItemCount } = useCart();
   const itemCount = getItemCount();
   const isCartPage = location === '/cart';
+  const isDashboardPage = location === '/dashboard';
 
   return (
     <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -24,26 +25,36 @@ export function Header() {
           </div>
         </Link>
 
-        {!isCartPage && (
-          <Link href="/cart" data-testid="link-cart">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative"
-              data-testid="button-cart"
-            >
-              <ShoppingCart className="w-5 h-5" />
-              {itemCount > 0 && (
-                <Badge
-                  className="absolute -top-1 -right-1 h-5 min-w-[20px] px-1 text-xs flex items-center justify-center"
-                  data-testid="badge-cart-count"
-                >
-                  {itemCount > 99 ? '99+' : itemCount}
-                </Badge>
-              )}
-            </Button>
-          </Link>
-        )}
+        <div className="flex items-center gap-1">
+          {!isDashboardPage && (
+            <Link href="/dashboard" data-testid="link-dashboard">
+              <Button variant="ghost" size="icon">
+                <LayoutDashboard className="w-5 h-5" />
+              </Button>
+            </Link>
+          )}
+
+          {!isCartPage && (
+            <Link href="/cart" data-testid="link-cart">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="relative"
+                data-testid="button-cart"
+              >
+                <ShoppingCart className="w-5 h-5" />
+                {itemCount > 0 && (
+                  <Badge
+                    className="absolute -top-1 -right-1 h-5 min-w-[20px] px-1 text-xs flex items-center justify-center"
+                    data-testid="badge-cart-count"
+                  >
+                    {itemCount > 99 ? '99+' : itemCount}
+                  </Badge>
+                )}
+              </Button>
+            </Link>
+          )}
+        </div>
       </div>
     </header>
   );
