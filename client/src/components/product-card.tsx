@@ -47,15 +47,15 @@ export function ProductCard({ product }: ProductCardProps) {
             </Badge>
           )}
         </div>
-        <div className="p-2">
+        <div className="p-1">
           <h3
-            className="font-medium text-xs line-clamp-2 leading-tight mb-1"
+            className="font-medium text-[10px] line-clamp-2 leading-tight mb-0.5"
             data-testid={`text-product-name-${product.id}`}
           >
             {product.name}
           </h3>
           <span
-            className="font-semibold text-sm text-foreground"
+            className="font-semibold text-xs text-foreground"
             data-testid={`text-price-${product.id}`}
           >
             {minPrice === maxPrice
