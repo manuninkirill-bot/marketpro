@@ -1,11 +1,15 @@
 import type { Express } from 'express';
 import { createServer, type Server } from 'http';
 import { storage } from './storage';
+import { setupTelegramBot, handleTelegramUpdate } from './telegram-bot';
+
+let telegramToken: string | null = null;
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  telegramToken = await setupTelegramBot();
   // Get all products
   app.get('/api/products', async (req, res) => {
     try {
@@ -39,6 +43,19 @@ export async function registerRoutes(
     } catch (error) {
       console.error('Error refreshing products:', error);
       res.status(500).json({ error: 'Failed to refresh products' });
+    }
+  });
+
+  // Telegram webhook endpoint
+  app.post('/api/telegram-webhook', async (req, res) => {
+    try {
+      if (telegramToken) {
+        await handleTelegramUpdate(req.body, telegramToken);
+      }
+      res.json({ ok: true });
+    } catch (error) {
+      console.error('Telegram webhook error:', error);
+      res.json({ ok: true });
     }
   });
 
