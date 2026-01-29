@@ -8,9 +8,13 @@ import type { Product, ProductVariant } from '@shared/schema';
 
 export default function Dashboard() {
   const { toast } = useToast();
-  const { data: products, isLoading } = useQuery<Product[]>({
+  const { data: products, isLoading, error } = useQuery<Product[]>({
     queryKey: ['/api/products'],
   });
+
+  if (error) {
+    console.error('Dashboard query error:', error);
+  }
 
   const handleRefresh = async () => {
     try {
@@ -51,6 +55,19 @@ export default function Dashboard() {
           ))}
         </div>
         <div className="h-64 bg-muted animate-pulse rounded-md" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 flex flex-col items-center justify-center min-h-[50vh] text-center space-y-4">
+        <h2 className="text-xl font-semibold">Ошибка загрузки данных</h2>
+        <p className="text-muted-foreground">Не удалось получить данные с сервера. Пожалуйста, попробуйте обновить страницу или нажать кнопку ниже.</p>
+        <Button onClick={() => queryClient.invalidateQueries({ queryKey: ['/api/products'] })}>
+          <RefreshCw className="w-4 h-4 mr-2" />
+          Повторить попытку
+        </Button>
       </div>
     );
   }

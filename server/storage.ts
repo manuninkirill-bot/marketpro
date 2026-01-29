@@ -163,14 +163,14 @@ export class MemStorage implements IStorage {
       }
 
       const products: Product[] = [];
-      for (const [name, data] of productMap.entries()) {
-        const variantsArr = Array.from(data.variants.values()).filter(v => v.price > 0 || v.images.length > 0);
+      for (const [name, data] of Array.from(productMap.entries())) {
+        const variantsArr = Array.from(data.variants.values()).filter((v: ProductVariant) => v.price > 0 || v.images.length > 0);
         if (variantsArr.length > 0) {
           products.push({
             id: Buffer.from(name).toString('base64').replace(/[+/=]/g, ''),
             name: name,
             description: data.description,
-            variants: variantsArr
+            variants: variantsArr as ProductVariant[]
           });
         }
       }
