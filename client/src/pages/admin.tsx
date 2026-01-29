@@ -375,8 +375,8 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
   const [color, setColor] = useState('');
   const [price, setPrice] = useState('');
   const [sku, setSku] = useState('');
-  const [imageUrls, setImageUrls] = useState<string[]>([]);
-  const [newImageUrl, setNewImageUrl] = useState('');
+  const [imageUrls, setImageUrls] = useState<(string | null)[]>(Array(15).fill(null));
+  const [uploading, setUploading] = useState<number | null>(null);
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -391,8 +391,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
       setColor('');
       setPrice('');
       setSku('');
-      setImageUrls([]);
-      setNewImageUrl('');
+      setImageUrls(Array(15).fill(null));
       onSuccess();
     },
     onError: () => {
@@ -400,15 +399,36 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
     },
   });
 
-  const addImageUrl = () => {
-    if (newImageUrl && imageUrls.length < 15) {
-      setImageUrls([...imageUrls, newImageUrl]);
-      setNewImageUrl('');
+  const handleFileUpload = async (index: number, file: File) => {
+    setUploading(index);
+    const formData = new FormData();
+    formData.append('image', file);
+
+    try {
+      const res = await fetch('/api/admin/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const newUrls = [...imageUrls];
+        newUrls[index] = data.url;
+        setImageUrls(newUrls);
+        toast({ title: 'Загружено', description: `Фото ${index + 1} добавлено` });
+      } else {
+        toast({ title: 'Ошибка', description: 'Не удалось загрузить фото', variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Ошибка', description: 'Не удалось загрузить фото', variant: 'destructive' });
+    } finally {
+      setUploading(null);
     }
   };
 
-  const removeImageUrl = (index: number) => {
-    setImageUrls(imageUrls.filter((_, i) => i !== index));
+  const removeImage = (index: number) => {
+    const newUrls = [...imageUrls];
+    newUrls[index] = null;
+    setImageUrls(newUrls);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -417,6 +437,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
       toast({ title: 'Ошибка', description: 'Заполните обязательные поля', variant: 'destructive' });
       return;
     }
+    const validImages = imageUrls.filter((url): url is string => url !== null);
     createMutation.mutate({
       name,
       description,
@@ -425,7 +446,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
         color,
         price: Number(price),
         sku,
-        images: imageUrls,
+        images: validImages,
       }],
     });
   };
@@ -503,62 +524,58 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
 
           <div>
             <label className="text-sm font-medium block mb-2">
-              Фото ({imageUrls.length}/15)
+              Фото ({imageUrls.filter(u => u !== null).length}/15)
             </label>
             
-            {imageUrls.length > 0 && (
-              <div className="grid grid-cols-3 gap-2 mb-3">
-                {imageUrls.map((url, index) => (
-                  <div key={index} className="relative group aspect-square">
-                    <img 
-                      src={url} 
-                      alt="" 
-                      className="w-full h-full object-cover rounded border"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect fill="%23ddd" width="100" height="100"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23999">?</text></svg>';
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeImageUrl(index)}
-                      className="absolute -top-1 -right-1 bg-destructive text-white rounded-full w-5 h-5 flex items-center justify-center"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                    <span className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs text-center py-0.5">
-                      {index + 1}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {imageUrls.length < 15 && (
-              <div className="flex gap-2">
-                <Input 
-                  value={newImageUrl}
-                  onChange={(e) => setNewImageUrl(e.target.value)}
-                  placeholder="https://... (URL фото)"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      addImageUrl();
-                    }
-                  }}
-                  data-testid="input-new-image-url"
-                />
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={addImageUrl}
-                  disabled={!newImageUrl}
-                >
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
-            )}
-            <p className="text-xs text-muted-foreground mt-1">
-              Можно добавить до 15 фото. Нажмите + или Enter для добавления.
+            <div className="grid grid-cols-3 gap-2">
+              {imageUrls.map((url, index) => (
+                <div key={index} className="relative aspect-square border-2 border-dashed border-primary/30 rounded-lg overflow-hidden bg-muted/30">
+                  {url ? (
+                    <>
+                      <img 
+                        src={url} 
+                        alt="" 
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeImage(index)}
+                        className="absolute top-1 right-1 bg-destructive text-white rounded-full w-6 h-6 flex items-center justify-center"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                      <span className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs text-center py-1">
+                        Фото {index + 1}
+                      </span>
+                    </>
+                  ) : (
+                    <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 transition-colors">
+                      {uploading === index ? (
+                        <span className="text-xs text-muted-foreground">Загрузка...</span>
+                      ) : (
+                        <>
+                          <Upload className="w-6 h-6 text-muted-foreground mb-1" />
+                          <span className="text-xs text-muted-foreground">Фото {index + 1}</span>
+                        </>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        disabled={uploading !== null}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleFileUpload(index, file);
+                        }}
+                        data-testid={`input-photo-${index + 1}`}
+                      />
+                    </label>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Нажмите на ячейку для загрузки фото. Максимум 15 фото.
             </p>
           </div>
 

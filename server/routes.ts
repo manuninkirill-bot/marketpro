@@ -2,6 +2,36 @@ import type { Express } from 'express';
 import { createServer, type Server } from 'http';
 import { storage } from './storage';
 import { setupTelegramBot, handleTelegramUpdate } from './telegram-bot';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+
+const uploadsDir = path.join(process.cwd(), 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+const imageStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, uploadsDir);
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({ 
+  storage: imageStorage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only images allowed'));
+    }
+  }
+});
 
 let telegramToken: string | null = null;
 
@@ -105,6 +135,23 @@ export async function registerRoutes(
       res.status(500).json({ error: 'Failed to create product' });
     }
   });
+
+  // Upload image endpoint
+  app.post('/api/admin/upload', upload.single('image'), (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded' });
+      }
+      const imageUrl = `/uploads/${req.file.filename}`;
+      res.json({ url: imageUrl });
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      res.status(500).json({ error: 'Failed to upload image' });
+    }
+  });
+
+  // Serve uploaded files
+  app.use('/uploads', (await import('express')).default.static(uploadsDir));
 
   return httpServer;
 }
