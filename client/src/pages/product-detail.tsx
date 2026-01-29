@@ -68,7 +68,7 @@ export default function ProductDetail() {
   const currentImages = selectedVariant?.images || variants[0]?.images || [];
 
   return (
-    <div className="pb-24" data-testid="product-detail-page">
+    <div data-testid="product-detail-page">
       <div className="p-4 space-y-4">
         <ProductGallery images={currentImages} productName={product.name} />
 
@@ -94,6 +94,19 @@ export default function ProductDetail() {
             </div>
           )}
 
+          <div className="flex justify-center py-3">
+            <Button
+              className="px-8"
+              size="lg"
+              onClick={handleAddToCart}
+              disabled={!selectedVariant}
+              data-testid="button-add-to-cart"
+            >
+              <ShoppingCart className="w-5 h-5 mr-2" />
+              Добавить в корзину
+            </Button>
+          </div>
+
           <VariantSelector
             variants={variants}
             selectedVariant={selectedVariant}
@@ -110,19 +123,6 @@ export default function ProductDetail() {
             </p>
           </div>
         </div>
-      </div>
-
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t border-border safe-bottom">
-        <Button
-          className="w-full"
-          size="lg"
-          onClick={handleAddToCart}
-          disabled={!selectedVariant}
-          data-testid="button-add-to-cart"
-        >
-          <ShoppingCart className="w-5 h-5 mr-2" />
-          Добавить в корзину
-        </Button>
       </div>
     </div>
   );
