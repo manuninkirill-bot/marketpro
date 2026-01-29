@@ -10,7 +10,7 @@ export function Header() {
   const { getItemCount } = useCart();
   const itemCount = getItemCount();
   const isCartPage = location === '/cart';
-  const isDashboardPage = location === '/dashboard';
+  const isAdminPage = location === '/admin' || location === '/admin-login';
 
   return (
     <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -27,11 +27,11 @@ export function Header() {
         </Link>
 
         <div className="flex items-center gap-1">
-          <Link href="/dashboard" data-testid="link-dashboard">
+          <Link href="/admin-login" data-testid="link-admin">
             <Button 
-              variant={isDashboardPage ? "secondary" : "ghost"} 
+              variant={isAdminPage ? "secondary" : "ghost"} 
               size="icon"
-              className={isDashboardPage ? "bg-secondary" : ""}
+              className={isAdminPage ? "bg-secondary" : ""}
             >
               <LayoutDashboard className="w-5 h-5" />
             </Button>
