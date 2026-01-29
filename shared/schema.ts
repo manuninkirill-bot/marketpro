@@ -1,18 +1,49 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
-import { z } from "zod";
+import { pgTable, text, integer, jsonb } from 'drizzle-orm/pg-core';
+import { createInsertSchema } from 'drizzle-zod';
+import { z } from 'zod';
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+export const productVariantSchema = z.object({
+  id: z.string(),
+  sku: z.string(),
+  price: z.number(),
+  color: z.string().optional(),
+  images: z.array(z.string()),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+export type ProductVariant = z.infer<typeof productVariantSchema>;
+
+export const insertProductVariantSchema = productVariantSchema.omit({ id: true });
+export type InsertProductVariant = z.infer<typeof insertProductVariantSchema>;
+
+export const products = pgTable('products', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  variants: jsonb('variants').$type<ProductVariant[]>().notNull().default([]),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export const cartItems = pgTable('cart_items', {
+  id: text('id').primaryKey(),
+  productId: text('product_id').notNull(),
+  variantId: text('variant_id').notNull(),
+  quantity: integer('quantity').notNull().default(1),
+});
+
+export const insertProductSchema = createInsertSchema(products).omit({ id: true });
+export const insertCartItemSchema = createInsertSchema(cartItems).omit({ id: true });
+
+export type InsertProduct = z.infer<typeof insertProductSchema>;
+export type InsertCartItem = z.infer<typeof insertCartItemSchema>;
+export type Product = typeof products.$inferSelect;
+export type CartItemRecord = typeof cartItems.$inferSelect;
+
+export interface CartItem {
+  productId: string;
+  variantId: string;
+  quantity: number;
+}
+
+export interface CartItemWithProduct extends CartItem {
+  product: Product;
+  variant: ProductVariant;
+}
