@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useRoute, useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { ShoppingCart, Package } from 'lucide-react';
+import { ShoppingCart, Package, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ProductGallery } from '@/components/product-gallery';
@@ -15,7 +15,7 @@ import type { Product, ProductVariant } from '@shared/schema';
 export default function ProductDetail() {
   const [, params] = useRoute('/product/:id');
   const [, navigate] = useLocation();
-  const { addItem } = useCart();
+  const { addItem, isInCart } = useCart();
   
   const productId = params?.id;
 
@@ -95,16 +95,28 @@ export default function ProductDetail() {
           )}
 
           <div className="flex justify-center py-3">
-            <Button
-              className="px-8"
-              size="lg"
-              onClick={handleAddToCart}
-              disabled={!selectedVariant}
-              data-testid="button-add-to-cart"
-            >
-              <ShoppingCart className="w-5 h-5 mr-2" />
-              Добавить в корзину
-            </Button>
+            {product && selectedVariant && isInCart(product.id, selectedVariant.id) ? (
+              <Button
+                className="px-8 bg-green-600 hover:bg-green-700"
+                size="lg"
+                onClick={() => navigate('/cart')}
+                data-testid="button-in-cart"
+              >
+                <Check className="w-5 h-5 mr-2" />
+                В корзине
+              </Button>
+            ) : (
+              <Button
+                className="px-8"
+                size="lg"
+                onClick={handleAddToCart}
+                disabled={!selectedVariant}
+                data-testid="button-add-to-cart"
+              >
+                <ShoppingCart className="w-5 h-5 mr-2" />
+                Добавить в корзину
+              </Button>
+            )}
           </div>
 
           <VariantSelector

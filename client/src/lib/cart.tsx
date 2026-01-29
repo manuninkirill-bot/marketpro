@@ -11,6 +11,7 @@ interface CartContextType {
   getItemCount: () => number;
   getTotal: (products: Product[]) => number;
   getCartWithProducts: (products: Product[]) => CartItemWithProduct[];
+  isInCart: (productId: string, variantId: string) => boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -107,6 +108,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       .filter((item): item is CartItemWithProduct => item !== null);
   };
 
+  const isInCart = (productId: string, variantId: string) => {
+    return items.some(
+      (item) => item.productId === productId && item.variantId === variantId
+    );
+  };
+
   return (
     <CartContext.Provider
       value={{
@@ -118,6 +125,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         getItemCount,
         getTotal,
         getCartWithProducts,
+        isInCart,
       }}
     >
       {children}
