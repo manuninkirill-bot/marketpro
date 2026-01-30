@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -11,6 +11,11 @@ interface ProductGalleryProps {
 
 export function ProductGallery({ images, productName }: ProductGalleryProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  
+  // Reset to first image when images change (variant selection)
+  useEffect(() => {
+    setCurrentIndex(0);
+  }, [images]);
 
   const goToPrevious = () => {
     hapticFeedback('selection');
