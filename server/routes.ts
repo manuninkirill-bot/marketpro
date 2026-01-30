@@ -312,10 +312,25 @@ export async function registerRoutes(
 
       // Step 3: Convert and save products
       let imported = 0;
+      
+      // Log first product structure to understand API response
+      if (ozonProducts.length > 0) {
+        console.log('Sample Ozon product structure:', JSON.stringify(ozonProducts[0], null, 2).slice(0, 2000));
+      }
+      
       for (const op of ozonProducts) {
-        const images = op.sources?.map((s: any) => s.url || s) || 
-                       op.images?.map((img: any) => typeof img === 'string' ? img : img.url) || 
-                       [];
+        // Extract images - Ozon API returns images as array of URL strings
+        let images: string[] = [];
+        
+        // Images array from Ozon API
+        if (op.images && Array.isArray(op.images)) {
+          images = op.images.filter((img: any) => typeof img === 'string' && img.startsWith('http'));
+        }
+        
+        // Primary image as fallback
+        if (images.length === 0 && op.primary_image && typeof op.primary_image === 'string') {
+          images.push(op.primary_image);
+        }
         
         const price = parseFloat(op.price || op.marketing_price || '0');
         
