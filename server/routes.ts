@@ -347,50 +347,99 @@ export async function registerRoutes(
         console.log(`Fetched descriptions batch ${Math.floor(i/50) + 1}/${Math.ceil(productsWithOffers.length/50)}, got ${descriptionsMap.size} total`);
       }
 
-      // Step 4: Convert and save products
-      let imported = 0;
+      // Step 4: Group products by model_id and convert
+      console.log('Grouping products by model...');
       
-      // Log first product structure to understand API response
-      if (ozonProducts.length > 0) {
-        console.log('Sample Ozon product structure:', JSON.stringify(ozonProducts[0], null, 2).slice(0, 2000));
-      }
+      // Group by model_id
+      const modelGroups = new Map<number, any[]>();
+      const standAloneProducts: any[] = [];
       
       for (const op of ozonProducts) {
-        // Extract images - Ozon API returns images as array of URL strings
-        let images: string[] = [];
+        const modelId = op.model_info?.model_id;
+        if (modelId && op.model_info?.count > 1) {
+          if (!modelGroups.has(modelId)) {
+            modelGroups.set(modelId, []);
+          }
+          modelGroups.get(modelId)!.push(op);
+        } else {
+          standAloneProducts.push(op);
+        }
+      }
+      
+      console.log(`Found ${modelGroups.size} product groups with variants, ${standAloneProducts.length} standalone products`);
+      
+      let imported = 0;
+      
+      // Process grouped products (multiple color variants)
+      for (const [modelId, variants] of modelGroups) {
+        // Use first variant as base product
+        const firstVariant = variants[0];
+        const baseName = getBaseProductName(firstVariant.name);
+        const category = mapCategoryByName(firstVariant.name);
+        const description = descriptionsMap.get(firstVariant.id) || '';
         
-        // Images array from Ozon API
+        // Create variants array
+        const productVariants = variants.map((v: any) => {
+          let images: string[] = [];
+          if (v.images && Array.isArray(v.images)) {
+            images = v.images.filter((img: any) => typeof img === 'string' && img.startsWith('http'));
+          }
+          
+          const color = extractColorFromName(v.name) || 'Стандартный';
+          const numericSku = v.sources?.[0]?.sku?.toString() || v.id.toString();
+          const price = parseFloat(v.price || v.marketing_price || '0');
+          
+          return {
+            id: `ozon-${v.id}`,
+            sku: numericSku,
+            price: price,
+            images: images.slice(0, 10),
+            color: color,
+          };
+        });
+        
+        const product = {
+          name: baseName || firstVariant.name,
+          description: description,
+          category: category,
+          variants: productVariants,
+        };
+        
+        await storage.createProduct(product);
+        imported++;
+      }
+      
+      // Process standalone products (no variants)
+      for (const op of standAloneProducts) {
+        let images: string[] = [];
         if (op.images && Array.isArray(op.images)) {
           images = op.images.filter((img: any) => typeof img === 'string' && img.startsWith('http'));
         }
         
-        // Primary image as fallback
-        if (images.length === 0 && op.primary_image && typeof op.primary_image === 'string') {
-          images.push(op.primary_image);
-        }
-        
         const price = parseFloat(op.price || op.marketing_price || '0');
-        const description = descriptionsMap.get(op.id) || op.description || '';
-        
-        // Get numeric SKU from sources array
+        const description = descriptionsMap.get(op.id) || '';
         const numericSku = op.sources?.[0]?.sku?.toString() || op.id.toString();
+        const color = extractColorFromName(op.name) || '';
+        const category = mapCategoryByName(op.name);
         
         const product = {
           name: op.name || 'Без названия',
           description: description,
-          category: mapOzonCategory(op.category_id),
+          category: category,
           variants: [{
             id: `ozon-${op.id}`,
             sku: numericSku,
             price: price,
             images: images.slice(0, 10),
-            color: op.color_image || '',
+            color: color,
           }],
         };
 
         await storage.createProduct(product);
         imported++;
       }
+      
+      console.log(`Imported ${imported} products total`);
 
       res.json({ success: true, imported, total: ozonProducts.length });
     } catch (error) {
@@ -437,11 +486,105 @@ export async function registerRoutes(
   return httpServer;
 }
 
-// Map Ozon category ID to our categories
+// Map product to category by name keywords
+function mapCategoryByName(name: string): string {
+  const lowerName = name.toLowerCase();
+  
+  // Сумки (check first before ремни because "поясная сумка" contains "пояс")
+  if (lowerName.includes('сумка') || lowerName.includes('bag') || 
+      lowerName.includes('messenger') || lowerName.includes('courier') ||
+      lowerName.includes('bandicoot') || lowerName.includes('urban courier')) {
+    return 'Сумки';
+  }
+  
+  // Рюкзаки
+  if (lowerName.includes('рюкзак') || lowerName.includes('backpack') || lowerName.includes('pack ')) {
+    return 'Рюкзаки';
+  }
+  
+  // Ремни
+  if (lowerName.includes('ремень') || lowerName.includes('belt')) {
+    return 'Ремни';
+  }
+  
+  // Разгрузки (plate carriers, vests)
+  if (lowerName.includes('разгрузк') || lowerName.includes('plate carrier') || 
+      lowerName.includes('плитник') || lowerName.includes('бронежилет') ||
+      lowerName.includes('chest rig') || lowerName.includes('жилет')) {
+    return 'Разгрузки';
+  }
+  
+  // Подсумки
+  if (lowerName.includes('подсумок') || lowerName.includes('pouch') || 
+      lowerName.includes('вставка') || lowerName.includes('insert') ||
+      lowerName.includes('органайзер')) {
+    return 'Подсумки';
+  }
+  
+  // Аксессуары (default)
+  return 'Аксессуары';
+}
+
+// Extract color from product name
+function extractColorFromName(name: string): string {
+  // Comprehensive list of tactical gear colors
+  const colors = [
+    // Basic colors (English)
+    'Black', 'White', 'Grey', 'Gray', 'Green', 'Blue', 'Red', 'Brown', 'Tan', 'Orange', 'Yellow', 'Pink', 'Purple', 'Beige',
+    // Tactical colors
+    'Coyote', 'Olive', 'OD Green', 'Ranger Green', 'Adaptive Green', 'Foliage Green', 'OD',
+    'Shadow Grey', 'Wolf Grey', 'Mineral Grey', 'Urban Grey', 'Storm', 'Tungsten', 'Tung',
+    'Khaki', 'Sand', 'Desert', 'Earth', 'FDE', 'Flat Dark Earth', 'Kangaroo',
+    'Sentinel Blue', 'Dark Teal', 'Navy', 'Navy Blue', 'Pacific', 'Cadet',
+    // 5.11 specific colors
+    'Sandstone', 'Volcanic', 'Python', 'Turbulence', 'True Black', 'Coal',
+    // Camo patterns  
+    'Multicam', 'MultiCam', 'Multicam Black', 'Woodland', 'PL Woodland', 'Flecktarn', 'Vegetato',
+    'Kryptek', 'A-TACS', 'Digital', 'Marpat', 'Tropentarn', 'Pencott', 'Tiger Stripe',
+    'US Woodland', 'CCE',
+    // Special
+    'RAL7013', 'RAL\\d+', 'Emerald', 'Rock', 'Curry', 'Clay', 'Crimson Sky', 'Ol Green',
+    // Russian colors
+    'Хаки', 'Черный', 'Белый', 'Серый', 'Зеленый', 'Синий', 'Коричневый', 'Песочный', 'Бежевый', 'Оливковый',
+    // Compound colors (must be last due to regex pattern)
+    '[A-Za-z]+\\/[A-Za-z]+', // Pattern like "Black/Grey", "Green/Coyote"
+  ];
+  
+  // Create pattern from colors list - also handle color before size (S, M, L, XL, XXL, etc.)
+  const colorPattern = new RegExp(`\\s+(${colors.join('|')})(?:\\s+(?:XS|S|M|L|XL|XXL|2XL|3XL|\\d+|US))?\\s*$`, 'i');
+  const match = name.match(colorPattern);
+  
+  if (match) {
+    return match[1].trim();
+  }
+  
+  return '';
+}
+
+// Get base product name without color and size
+function getBaseProductName(name: string): string {
+  let result = name;
+  
+  // Remove size suffix (XS, S, M, L, XL, XXL, etc.)
+  result = result.replace(/\s+(XS|S|M|L|XL|XXL|2XL|3XL|S\/M|M\/L|L\/XL)\s*$/i, '').trim();
+  
+  // Extract and remove color
+  const color = extractColorFromName(result);
+  if (color) {
+    // Escape special regex characters in color
+    const escapedColor = color.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    result = result.replace(new RegExp(`\\s*${escapedColor}\\s*$`, 'i'), '').trim();
+  }
+  
+  // Remove trailing size again (in case it was after color)
+  result = result.replace(/\s+(XS|S|M|L|XL|XXL|2XL|3XL|S\/M|M\/L|L\/XL)\s*$/i, '').trim();
+  
+  return result;
+}
+
+// Map Ozon category ID to our categories (legacy fallback)
 function mapOzonCategory(categoryId: number | undefined): string {
-  // Default category mapping - can be extended based on actual Ozon categories
   const categoryMap: Record<number, string> = {
-    // These are example mappings, adjust based on actual Ozon categories
     17027492: 'Рюкзаки',
     17027493: 'Сумки',
     17027494: 'Ремни',
