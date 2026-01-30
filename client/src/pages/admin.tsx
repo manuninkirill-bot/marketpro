@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { LogOut, Package, Image, Plus, Trash2, Save, X, Upload, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown } from 'lucide-react';
+import { LogOut, Package, Image, Plus, Trash2, Save, X, Upload, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown, Cloud, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,7 @@ import banner3 from '@/assets/banner3.png';
 const CATEGORIES = ['Рюкзаки', 'Сумки', 'Ремни', 'Разгрузки', 'Подсумки', 'Аксессуары'] as const;
 const defaultBannerImages = [banner1, banner2, banner3];
 
-type AdminTab = 'products' | 'banners' | 'add-product';
+type AdminTab = 'products' | 'banners' | 'add-product' | 'ozon';
 
 export default function Admin() {
   const { isAdmin, logout } = useAdminAuth();
@@ -75,9 +75,19 @@ export default function Admin() {
             <Plus className="w-4 h-4 mr-2" />
             Новое объявление
           </Button>
+          <Button
+            variant={activeTab === 'ozon' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setActiveTab('ozon')}
+            data-testid="button-tab-ozon"
+          >
+            <Cloud className="w-4 h-4 mr-2" />
+            Ozon
+          </Button>
         </div>
 
         {activeTab === 'products' && <ProductsManager />}
+        {activeTab === 'ozon' && <OzonManager />}
         {activeTab === 'banners' && <BannersManager />}
         {activeTab === 'add-product' && <AddProduct onSuccess={() => setActiveTab('products')} />}
       </div>
@@ -834,6 +844,102 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
             {createMutation.isPending ? 'Создание...' : 'Создать объявление'}
           </Button>
         </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function OzonManager() {
+  const { toast } = useToast();
+  const [isImporting, setIsImporting] = useState(false);
+
+  const { data: status, isLoading: statusLoading, refetch: refetchStatus } = useQuery<{ connected: boolean; message: string }>({
+    queryKey: ['/api/admin/ozon/status'],
+  });
+
+  const handleImport = async () => {
+    setIsImporting(true);
+    try {
+      const response = await apiRequest('/api/admin/ozon/import', {
+        method: 'POST',
+      });
+      const data = await response.json();
+      
+      if (data.success) {
+        toast({
+          title: 'Импорт завершён',
+          description: `Импортировано товаров: ${data.imported}`,
+        });
+        queryClient.invalidateQueries({ queryKey: ['/api/products'] });
+      } else {
+        throw new Error(data.error || 'Ошибка импорта');
+      }
+    } catch (error) {
+      toast({
+        title: 'Ошибка',
+        description: error instanceof Error ? error.message : 'Не удалось импортировать товары',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  return (
+    <Card data-testid="ozon-manager">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Cloud className="w-5 h-5" />
+          Интеграция с Ozon Seller
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="p-4 bg-muted rounded-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium">Статус подключения</p>
+              <p className="text-sm text-muted-foreground">
+                {statusLoading ? 'Проверка...' : status?.message || 'Неизвестно'}
+              </p>
+            </div>
+            <div className={`w-3 h-3 rounded-full ${status?.connected ? 'bg-green-500' : 'bg-red-500'}`} />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            Импорт загрузит все товары из вашего магазина Ozon в каталог приложения.
+          </p>
+          
+          <div className="flex gap-2">
+            <Button
+              onClick={handleImport}
+              disabled={isImporting || !status?.connected}
+              data-testid="button-ozon-import"
+            >
+              {isImporting ? (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                  Импорт...
+                </>
+              ) : (
+                <>
+                  <Cloud className="w-4 h-4 mr-2" />
+                  Импортировать товары
+                </>
+              )}
+            </Button>
+            
+            <Button
+              variant="outline"
+              onClick={() => refetchStatus()}
+              data-testid="button-ozon-check"
+            >
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Проверить
+            </Button>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

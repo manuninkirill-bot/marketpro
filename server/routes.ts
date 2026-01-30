@@ -226,5 +226,148 @@ export async function registerRoutes(
     }
   });
 
+  // Ozon Seller API Integration
+  app.post('/api/admin/ozon/import', async (req, res) => {
+    try {
+      const clientId = process.env.OZON_CLIENT_ID;
+      const apiKey = process.env.OZON_API_KEY;
+      
+      if (!clientId || !apiKey) {
+        return res.status(400).json({ error: 'Ozon API credentials not configured' });
+      }
+
+      // Step 1: Get product list
+      const listResponse = await fetch('https://api-seller.ozon.ru/v3/product/list', {
+        method: 'POST',
+        headers: {
+          'Client-Id': clientId,
+          'Api-Key': apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          filter: { visibility: 'ALL' },
+          limit: 1000,
+        }),
+      });
+
+      if (!listResponse.ok) {
+        const errorText = await listResponse.text();
+        console.error('Ozon list error:', errorText);
+        return res.status(500).json({ error: 'Failed to fetch Ozon products list' });
+      }
+
+      const listData = await listResponse.json() as any;
+      const productIds = listData.result?.items?.map((item: any) => item.product_id) || [];
+      
+      if (productIds.length === 0) {
+        return res.json({ success: true, imported: 0, message: 'No products found in Ozon' });
+      }
+
+      // Step 2: Get detailed product info
+      const infoResponse = await fetch('https://api-seller.ozon.ru/v3/product/info/list', {
+        method: 'POST',
+        headers: {
+          'Client-Id': clientId,
+          'Api-Key': apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          product_id: productIds,
+        }),
+      });
+
+      if (!infoResponse.ok) {
+        const errorText = await infoResponse.text();
+        console.error('Ozon info error:', errorText);
+        return res.status(500).json({ error: 'Failed to fetch Ozon product details' });
+      }
+
+      const infoData = await infoResponse.json() as any;
+      const ozonProducts = infoData.result?.items || [];
+
+      // Step 3: Convert and save products
+      let imported = 0;
+      for (const op of ozonProducts) {
+        const images = op.sources?.map((s: any) => s.url || s) || 
+                       op.images?.map((img: any) => typeof img === 'string' ? img : img.url) || 
+                       [];
+        
+        const price = parseFloat(op.price || op.marketing_price || '0');
+        
+        const product = {
+          name: op.name || 'Без названия',
+          description: op.description || '',
+          category: mapOzonCategory(op.category_id),
+          variants: [{
+            id: `ozon-${op.id}`,
+            sku: op.offer_id || `OZON-${op.id}`,
+            price: price,
+            images: images.slice(0, 10),
+            color: op.color_image || '',
+          }],
+        };
+
+        await storage.createProduct(product);
+        imported++;
+      }
+
+      res.json({ success: true, imported, total: ozonProducts.length });
+    } catch (error) {
+      console.error('Error importing from Ozon:', error);
+      res.status(500).json({ error: 'Failed to import products from Ozon' });
+    }
+  });
+
+  // Check Ozon connection
+  app.get('/api/admin/ozon/status', async (req, res) => {
+    try {
+      const clientId = process.env.OZON_CLIENT_ID;
+      const apiKey = process.env.OZON_API_KEY;
+      
+      if (!clientId || !apiKey) {
+        return res.json({ connected: false, message: 'API ключи не настроены' });
+      }
+
+      const response = await fetch('https://api-seller.ozon.ru/v3/product/list', {
+        method: 'POST',
+        headers: {
+          'Client-Id': clientId,
+          'Api-Key': apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          filter: { visibility: 'ALL' },
+          limit: 1,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json() as any;
+        const total = data.result?.total || 0;
+        res.json({ connected: true, message: `Подключено. Товаров в Ozon: ${total}` });
+      } else {
+        res.json({ connected: false, message: 'Ошибка авторизации' });
+      }
+    } catch (error) {
+      res.json({ connected: false, message: 'Ошибка подключения' });
+    }
+  });
+
   return httpServer;
+}
+
+// Map Ozon category ID to our categories
+function mapOzonCategory(categoryId: number | undefined): string {
+  // Default category mapping - can be extended based on actual Ozon categories
+  const categoryMap: Record<number, string> = {
+    // These are example mappings, adjust based on actual Ozon categories
+    17027492: 'Рюкзаки',
+    17027493: 'Сумки',
+    17027494: 'Ремни',
+    17027495: 'Разгрузки',
+    17027496: 'Подсумки',
+    17027497: 'Аксессуары',
+  };
+  
+  return categoryMap[categoryId || 0] || 'Аксессуары';
 }
