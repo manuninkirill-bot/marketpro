@@ -249,8 +249,9 @@ function ProductsManager() {
                             <label className="text-xs text-muted-foreground">Цена</label>
                             <Input
                               type="number"
-                              value={variant.price}
-                              onChange={(e) => updateVariantField(product.id, vIndex, 'price', Number(e.target.value))}
+                              value={variant.price === 0 ? '' : variant.price}
+                              placeholder="Введите цену"
+                              onChange={(e) => updateVariantField(product.id, vIndex, 'price', e.target.value === '' ? 0 : Number(e.target.value))}
                               className="mt-1"
                             />
                           </div>
