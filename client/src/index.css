@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* LIGHT MODE - Telegram-inspired clean theme */
+/* LIGHT MODE - Bright white Telegram theme */
 :root {
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
@@ -12,26 +12,26 @@
 
   --background: 0 0% 100%;
   --foreground: 0 0% 9%;
-  --border: 0 0% 90%;
+  --border: 0 0% 92%;
   --card: 0 0% 100%;
   --card-foreground: 0 0% 9%;
-  --card-border: 0 0% 92%;
-  --sidebar: 0 0% 97%;
+  --card-border: 0 0% 94%;
+  --sidebar: 0 0% 100%;
   --sidebar-foreground: 0 0% 9%;
-  --sidebar-border: 0 0% 90%;
+  --sidebar-border: 0 0% 92%;
   --sidebar-primary: 35 100% 50%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 35 100% 95%;
+  --sidebar-accent: 35 100% 96%;
   --sidebar-accent-foreground: 35 100% 35%;
   --sidebar-ring: 35 100% 50%;
   --popover: 0 0% 100%;
   --popover-foreground: 0 0% 9%;
-  --popover-border: 0 0% 90%;
+  --popover-border: 0 0% 92%;
   --primary: 35 100% 50%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 95%;
+  --secondary: 0 0% 98%;
   --secondary-foreground: 0 0% 20%;
-  --muted: 0 0% 96%;
+  --muted: 0 0% 98%;
   --muted-foreground: 0 0% 45%;
   --accent: 35 100% 95%;
   --accent-foreground: 35 100% 35%;
