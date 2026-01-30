@@ -479,7 +479,7 @@ function BannersManager() {
       const res = await fetch('/api/admin/banners/reorder', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ banners: newBanners }),
+        body: JSON.stringify({ banners: newBanners, saveDefaults: !hasCustomBanners }),
       });
       if (res.ok) {
         toast({ title: 'Порядок изменён' });
@@ -491,89 +491,95 @@ function BannersManager() {
     }
   };
 
-  const uploadSlots = Array.from({ length: Math.max(0, 10 - (hasCustomBanners ? banners.length : 0)) }, (_, i) => 
-    hasCustomBanners ? banners.length + i : i
-  );
+  const allSlots = Array.from({ length: 10 }, (_, i) => i);
 
   return (
     <div className="space-y-4" data-testid="banners-manager">
-      <div className="space-y-2">
-        <p className="text-sm font-medium">Текущие баннеры ({displayBanners.length})</p>
-        {!hasCustomBanners && (
-          <p className="text-xs text-muted-foreground">Используются стандартные баннеры. Загрузите свои для замены.</p>
-        )}
+      <div className="space-y-1">
+        <p className="text-sm font-medium">Баннеры ({displayBanners.length}/10)</p>
+        <p className="text-xs text-muted-foreground">Рекомендуемый размер: 1200x600px. Нажмите на баннер для управления.</p>
       </div>
       
-      <div className="grid grid-cols-3 gap-2">
-        {displayBanners.map((banner, index) => (
-          <div key={index} className="relative aspect-[2/1] rounded-lg overflow-hidden border-2 border-primary/40 group">
-            <img src={banner} alt={`Баннер ${index + 1}`} className="w-full h-full object-cover" />
-            <span className="absolute top-1 left-1 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
-              {index + 1}
-            </span>
-            {hasCustomBanners && (
-              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
-                <button
-                  onClick={() => moveBanner(index, 'up')}
-                  disabled={index === 0}
-                  className="bg-white/90 text-black rounded p-1.5 disabled:opacity-30"
-                >
-                  <ArrowUp className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => moveBanner(index, 'down')}
-                  disabled={index === displayBanners.length - 1}
-                  className="bg-white/90 text-black rounded p-1.5 disabled:opacity-30"
-                >
-                  <ArrowDown className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => handleDelete(index)}
-                  className="bg-destructive text-white rounded p-1.5"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {uploadSlots.length > 0 && (
-        <div className="border-t pt-4">
-          <p className="text-sm font-medium mb-2">Добавить баннеры</p>
-          <p className="text-xs text-muted-foreground mb-3">Рекомендуемый размер: 1200x600px</p>
-          <div className="grid grid-cols-3 gap-2">
-            {uploadSlots.slice(0, 3).map((slotIndex) => (
-              <Card key={slotIndex} className="border-2 border-dashed border-muted-foreground/30">
-                <CardContent className="p-2">
-                  <label className="aspect-[2/1] flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 rounded transition-colors">
-                    {uploading === slotIndex ? (
-                      <span className="text-sm text-muted-foreground">Загрузка...</span>
-                    ) : (
-                      <>
-                        <Upload className="w-6 h-6 text-muted-foreground mb-1" />
-                        <span className="text-xs text-muted-foreground">+</span>
-                      </>
+      <div className="grid grid-cols-2 gap-3">
+        {allSlots.map((index) => {
+          const banner = displayBanners[index];
+          const hasBanner = index < displayBanners.length && banner;
+          
+          return (
+            <div key={index} className={`relative aspect-[2/1] rounded-lg overflow-hidden border-2 ${hasBanner ? 'border-primary/40' : 'border-dashed border-muted-foreground/30'}`}>
+              {hasBanner ? (
+                <div className="w-full h-full group">
+                  <img src={banner} alt={`Баннер ${index + 1}`} className="w-full h-full object-cover" />
+                  <span className="absolute top-1 left-1 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
+                    {index + 1}
+                  </span>
+                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
+                    <button
+                      onClick={() => moveBanner(index, 'up')}
+                      disabled={index === 0}
+                      className="bg-white/90 text-black rounded p-1.5 disabled:opacity-30"
+                      data-testid={`button-banner-up-${index}`}
+                    >
+                      <ArrowUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => moveBanner(index, 'down')}
+                      disabled={index === displayBanners.length - 1}
+                      className="bg-white/90 text-black rounded p-1.5 disabled:opacity-30"
+                      data-testid={`button-banner-down-${index}`}
+                    >
+                      <ArrowDown className="w-4 h-4" />
+                    </button>
+                    <label className="bg-primary text-white rounded p-1.5 cursor-pointer">
+                      <Upload className="w-4 h-4" />
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleUpload(index, file);
+                        }}
+                      />
+                    </label>
+                    {hasCustomBanners && (
+                      <button
+                        onClick={() => handleDelete(index)}
+                        className="bg-destructive text-white rounded p-1.5"
+                        data-testid={`button-banner-delete-${index}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     )}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      disabled={uploading !== null}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleUpload(slotIndex, file);
-                      }}
-                      data-testid={`input-banner-${slotIndex + 1}`}
-                    />
-                  </label>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
+                  </div>
+                </div>
+              ) : (
+                <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 transition-colors">
+                  {uploading === index ? (
+                    <span className="text-sm text-muted-foreground">Загрузка...</span>
+                  ) : (
+                    <>
+                      <Upload className="w-6 h-6 text-muted-foreground mb-1" />
+                      <span className="text-xs text-muted-foreground">Слот {index + 1}</span>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploading !== null}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleUpload(index, file);
+                    }}
+                    data-testid={`input-banner-${index + 1}`}
+                  />
+                </label>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
