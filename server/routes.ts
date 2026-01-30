@@ -310,7 +310,44 @@ export async function registerRoutes(
       
       const ozonProducts = allOzonProducts;
 
-      // Step 3: Convert and save products
+      // Step 3: Get descriptions via /v2/product/info/description (parallel with rate limiting)
+      const descriptionsMap = new Map<number, string>();
+      console.log('Fetching product descriptions...');
+      
+      // Helper to fetch single description
+      const fetchDesc = async (productId: number, offerId: string): Promise<void> => {
+        try {
+          const descResponse = await fetch('https://api-seller.ozon.ru/v2/product/info/description', {
+            method: 'POST',
+            headers: {
+              'Client-Id': clientId,
+              'Api-Key': apiKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ offer_id: offerId }),
+          });
+
+          if (descResponse.ok) {
+            const descData = await descResponse.json() as any;
+            const desc = descData.result?.description;
+            if (desc) {
+              descriptionsMap.set(productId, desc);
+            }
+          }
+        } catch (err) {
+          // Silently continue on error
+        }
+      };
+      
+      // Fetch descriptions in parallel batches of 50
+      const productsWithOffers = ozonProducts.filter((p: any) => p.offer_id);
+      for (let i = 0; i < productsWithOffers.length; i += 50) {
+        const batch = productsWithOffers.slice(i, i + 50);
+        await Promise.all(batch.map((p: any) => fetchDesc(p.id, p.offer_id)));
+        console.log(`Fetched descriptions batch ${Math.floor(i/50) + 1}/${Math.ceil(productsWithOffers.length/50)}, got ${descriptionsMap.size} total`);
+      }
+
+      // Step 4: Convert and save products
       let imported = 0;
       
       // Log first product structure to understand API response
@@ -333,10 +370,11 @@ export async function registerRoutes(
         }
         
         const price = parseFloat(op.price || op.marketing_price || '0');
+        const description = descriptionsMap.get(op.id) || op.description || '';
         
         const product = {
           name: op.name || 'Без названия',
-          description: op.description || '',
+          description: description,
           category: mapOzonCategory(op.category_id),
           variants: [{
             id: `ozon-${op.id}`,
