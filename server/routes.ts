@@ -372,13 +372,16 @@ export async function registerRoutes(
         const price = parseFloat(op.price || op.marketing_price || '0');
         const description = descriptionsMap.get(op.id) || op.description || '';
         
+        // Get numeric SKU from sources array
+        const numericSku = op.sources?.[0]?.sku?.toString() || op.id.toString();
+        
         const product = {
           name: op.name || 'Без названия',
           description: description,
           category: mapOzonCategory(op.category_id),
           variants: [{
             id: `ozon-${op.id}`,
-            sku: op.offer_id || `OZON-${op.id}`,
+            sku: numericSku,
             price: price,
             images: images.slice(0, 10),
             color: op.color_image || '',
