@@ -1,34 +1,50 @@
 import { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import banner1 from '@/assets/banner1.png';
 import banner2 from '@/assets/banner2.png';
 import banner3 from '@/assets/banner3.png';
 
-const banners = [banner1, banner2, banner3];
+const defaultBanners = [banner1, banner2, banner3];
 
 export function BannerCarousel() {
   const [currentIndex, setCurrentIndex] = useState(0);
 
+  const { data: banners } = useQuery<string[]>({
+    queryKey: ['/api/banners'],
+  });
+
+  const displayBanners = banners && banners.length > 0 ? banners : defaultBanners;
+
   useEffect(() => {
+    if (displayBanners.length === 0) return;
     const timer = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % banners.length);
+      setCurrentIndex((prev) => (prev + 1) % displayBanners.length);
     }, 7000);
     return () => clearInterval(timer);
-  }, []);
+  }, [displayBanners.length]);
+
+  useEffect(() => {
+    if (currentIndex >= displayBanners.length) {
+      setCurrentIndex(0);
+    }
+  }, [displayBanners.length, currentIndex]);
 
   const goLeft = () => {
-    setCurrentIndex((prev) => (prev - 1 + banners.length) % banners.length);
+    setCurrentIndex((prev) => (prev - 1 + displayBanners.length) % displayBanners.length);
   };
 
   const goRight = () => {
-    setCurrentIndex((prev) => (prev + 1) % banners.length);
+    setCurrentIndex((prev) => (prev + 1) % displayBanners.length);
   };
+
+  if (displayBanners.length === 0) return null;
 
   return (
     <div className="relative w-full" data-testid="banner-carousel">
       <div className="overflow-hidden rounded-lg border-2 border-primary/40 relative">
         <img
-          src={banners[currentIndex]}
+          src={displayBanners[currentIndex]}
           alt={`Баннер ${currentIndex + 1}`}
           className="w-full h-auto object-cover"
           data-testid={`img-banner-${currentIndex}`}
@@ -49,7 +65,7 @@ export function BannerCarousel() {
         </button>
       </div>
       <div className="flex justify-center gap-2 mt-2" data-testid="banner-dots">
-        {banners.map((_, index) => (
+        {displayBanners.map((_, index) => (
           <button
             key={index}
             onClick={() => setCurrentIndex(index)}

@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { LogOut, Package, Image, Plus, Trash2, Save, X, Upload, ChevronDown, ChevronUp } from 'lucide-react';
+import { LogOut, Package, Image, Plus, Trash2, Save, X, Upload, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -141,6 +141,17 @@ function ProductsManager() {
     setEditData({ ...editData, [productId]: { ...product, variants } });
   };
 
+  const moveImage = (productId: string, variantIndex: number, imgIndex: number, direction: 'up' | 'down') => {
+    const product = editData[productId];
+    const variants = [...(product.variants as ProductVariant[])];
+    const images = [...(variants[variantIndex].images || [])];
+    const newIndex = direction === 'up' ? imgIndex - 1 : imgIndex + 1;
+    if (newIndex < 0 || newIndex >= images.length) return;
+    [images[imgIndex], images[newIndex]] = [images[newIndex], images[imgIndex]];
+    variants[variantIndex] = { ...variants[variantIndex], images };
+    setEditData({ ...editData, [productId]: { ...product, variants } });
+  };
+
   const handleSave = (productId: string) => {
     const product = editData[productId];
     if (product) {
@@ -241,26 +252,49 @@ function ProductsManager() {
 
                         <div>
                           <label className="text-xs text-muted-foreground block mb-2">
-                            Фото ({variant.images?.length || 0})
+                            Все фото ({variant.images?.length || 0})
                           </label>
-                          <div className="grid grid-cols-4 gap-2">
-                            {variant.images?.slice(0, 8).map((img, imgIndex) => (
-                              <div key={imgIndex} className="relative group aspect-square">
+                          <div className="grid grid-cols-3 gap-2">
+                            {variant.images?.map((img, imgIndex) => (
+                              <div key={imgIndex} className="relative group aspect-square border rounded overflow-hidden">
                                 <img 
                                   src={img} 
                                   alt="" 
-                                  className="w-full h-full object-cover rounded border"
+                                  className="w-full h-full object-cover"
                                 />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const newImages = variant.images?.filter((_, i) => i !== imgIndex) || [];
-                                    updateVariantImages(product.id, vIndex, newImages);
-                                  }}
-                                  className="absolute -top-1 -right-1 bg-destructive text-white rounded-full w-5 h-5 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                                >
-                                  <X className="w-3 h-3" />
-                                </button>
+                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1">
+                                  <div className="flex gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => moveImage(product.id, vIndex, imgIndex, 'up')}
+                                      disabled={imgIndex === 0}
+                                      className="bg-white/90 text-black rounded p-1 disabled:opacity-30"
+                                    >
+                                      <ArrowUp className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => moveImage(product.id, vIndex, imgIndex, 'down')}
+                                      disabled={imgIndex === (variant.images?.length || 0) - 1}
+                                      className="bg-white/90 text-black rounded p-1 disabled:opacity-30"
+                                    >
+                                      <ArrowDown className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const newImages = variant.images?.filter((_, i) => i !== imgIndex) || [];
+                                      updateVariantImages(product.id, vIndex, newImages);
+                                    }}
+                                    className="bg-destructive text-white rounded p-1"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                </div>
+                                <span className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-xs text-center py-0.5">
+                                  {imgIndex + 1}
+                                </span>
                               </div>
                             ))}
                           </div>
@@ -320,8 +354,16 @@ function ProductsManager() {
 
 function BannersManager() {
   const { toast } = useToast();
+  const [uploading, setUploading] = useState<number | null>(null);
+  
+  const { data: banners, refetch } = useQuery<string[]>({
+    queryKey: ['/api/banners'],
+  });
+
+  const displayBanners = banners || [];
 
   const handleUpload = async (index: number, file: File) => {
+    setUploading(index);
     const formData = new FormData();
     formData.append('banner', file);
     formData.append('index', String(index));
@@ -332,37 +374,147 @@ function BannersManager() {
         body: formData,
       });
       if (res.ok) {
-        toast({ title: 'Успешно', description: `Баннер ${index + 1} обновлён` });
+        toast({ title: 'Успешно', description: `Баннер ${index + 1} загружен` });
+        refetch();
+        queryClient.invalidateQueries({ queryKey: ['/api/banners'] });
       }
     } catch {
       toast({ title: 'Ошибка', description: 'Не удалось загрузить баннер', variant: 'destructive' });
+    } finally {
+      setUploading(null);
     }
   };
+
+  const handleDelete = async (index: number) => {
+    try {
+      const res = await fetch(`/api/admin/banners/${index}`, { method: 'DELETE' });
+      if (res.ok) {
+        toast({ title: 'Удалено', description: `Баннер удалён` });
+        refetch();
+        queryClient.invalidateQueries({ queryKey: ['/api/banners'] });
+      }
+    } catch {
+      toast({ title: 'Ошибка', description: 'Не удалось удалить баннер', variant: 'destructive' });
+    }
+  };
+
+  const moveBanner = async (index: number, direction: 'up' | 'down') => {
+    const newIndex = direction === 'up' ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= displayBanners.length) return;
+    
+    const newBanners = [...displayBanners];
+    [newBanners[index], newBanners[newIndex]] = [newBanners[newIndex], newBanners[index]];
+    
+    try {
+      const res = await fetch('/api/admin/banners/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ banners: newBanners }),
+      });
+      if (res.ok) {
+        toast({ title: 'Порядок изменён' });
+        refetch();
+        queryClient.invalidateQueries({ queryKey: ['/api/banners'] });
+      }
+    } catch {
+      toast({ title: 'Ошибка', description: 'Не удалось изменить порядок', variant: 'destructive' });
+    }
+  };
+
+  const slots = Array.from({ length: 10 }, (_, i) => i);
 
   return (
     <div className="space-y-4" data-testid="banners-manager">
       <p className="text-sm text-muted-foreground">
-        Загрузите новые изображения для баннеров. Рекомендуемый размер: 1200x600px.
+        Загрузите до 10 баннеров. Используйте стрелки для изменения порядка. Размер: 1200x600px.
       </p>
-      {[1, 2, 3].map((num, index) => (
-        <Card key={num} className="border-primary/20">
-          <CardContent className="p-3">
-            <div className="flex items-center justify-between">
-              <span className="font-medium">Баннер {num}</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleUpload(index, file);
-                }}
-                className="text-sm"
-                data-testid={`input-banner-${num}`}
-              />
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+      
+      <div className="grid grid-cols-2 gap-3">
+        {slots.map((index) => {
+          const banner = displayBanners[index];
+          const isActive = index < displayBanners.length && banner;
+          
+          return (
+            <Card key={index} className={`border-2 ${isActive ? 'border-primary/40' : 'border-dashed border-muted-foreground/30'}`}>
+              <CardContent className="p-2">
+                {isActive ? (
+                  <div className="space-y-2">
+                    <div className="relative aspect-[2/1] rounded overflow-hidden">
+                      <img 
+                        src={banner} 
+                        alt={`Баннер ${index + 1}`} 
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-1 left-1 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
+                        {index + 1}
+                      </span>
+                    </div>
+                    <div className="flex gap-1 justify-center">
+                      <button
+                        onClick={() => moveBanner(index, 'up')}
+                        disabled={index === 0}
+                        className="p-1.5 rounded bg-muted hover:bg-muted/80 disabled:opacity-30"
+                        data-testid={`button-banner-up-${index}`}
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => moveBanner(index, 'down')}
+                        disabled={index === displayBanners.length - 1}
+                        className="p-1.5 rounded bg-muted hover:bg-muted/80 disabled:opacity-30"
+                        data-testid={`button-banner-down-${index}`}
+                      >
+                        <ArrowDown className="w-4 h-4" />
+                      </button>
+                      <label className="p-1.5 rounded bg-primary/20 hover:bg-primary/30 cursor-pointer">
+                        <Upload className="w-4 h-4" />
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleUpload(index, file);
+                          }}
+                        />
+                      </label>
+                      <button
+                        onClick={() => handleDelete(index)}
+                        className="p-1.5 rounded bg-destructive/20 hover:bg-destructive/30 text-destructive"
+                        data-testid={`button-banner-delete-${index}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <label className="aspect-[2/1] flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 rounded transition-colors">
+                    {uploading === index ? (
+                      <span className="text-sm text-muted-foreground">Загрузка...</span>
+                    ) : (
+                      <>
+                        <Upload className="w-8 h-8 text-muted-foreground mb-1" />
+                        <span className="text-xs text-muted-foreground">Баннер {index + 1}</span>
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploading !== null}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleUpload(index, file);
+                      }}
+                      data-testid={`input-banner-${index + 1}`}
+                    />
+                  </label>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -428,6 +580,14 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
   const removeImage = (index: number) => {
     const newUrls = [...imageUrls];
     newUrls[index] = null;
+    setImageUrls(newUrls);
+  };
+
+  const moveImage = (index: number, direction: 'up' | 'down') => {
+    const newIndex = direction === 'up' ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= imageUrls.length) return;
+    const newUrls = [...imageUrls];
+    [newUrls[index], newUrls[newIndex]] = [newUrls[newIndex], newUrls[index]];
     setImageUrls(newUrls);
   };
 
@@ -524,30 +684,50 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
 
           <div>
             <label className="text-sm font-medium block mb-2">
-              Фото ({imageUrls.filter(u => u !== null).length}/15)
+              Фото ({imageUrls.filter(u => u !== null).length}/15) - можно менять порядок
             </label>
             
             <div className="grid grid-cols-3 gap-2">
               {imageUrls.map((url, index) => (
                 <div key={index} className="relative aspect-square border-2 border-dashed border-primary/30 rounded-lg overflow-hidden bg-muted/30">
                   {url ? (
-                    <>
+                    <div className="relative w-full h-full group">
                       <img 
                         src={url} 
                         alt="" 
                         className="w-full h-full object-cover"
                       />
-                      <button
-                        type="button"
-                        onClick={() => removeImage(index)}
-                        className="absolute top-1 right-1 bg-destructive text-white rounded-full w-6 h-6 flex items-center justify-center"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1">
+                        <div className="flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() => moveImage(index, 'up')}
+                            disabled={index === 0 || !imageUrls[index - 1]}
+                            className="bg-white/90 text-black rounded p-1 disabled:opacity-30"
+                          >
+                            <ArrowUp className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveImage(index, 'down')}
+                            disabled={index === imageUrls.length - 1 || !imageUrls[index + 1]}
+                            className="bg-white/90 text-black rounded p-1 disabled:opacity-30"
+                          >
+                            <ArrowDown className="w-3 h-3" />
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeImage(index)}
+                          className="bg-destructive text-white rounded p-1"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
                       <span className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs text-center py-1">
                         Фото {index + 1}
                       </span>
-                    </>
+                    </div>
                   ) : (
                     <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 transition-colors">
                       {uploading === index ? (
@@ -575,11 +755,11 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
               ))}
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              Нажмите на ячейку для загрузки фото. Максимум 15 фото.
+              Наведите на фото для изменения порядка или удаления. Максимум 15 фото.
             </p>
           </div>
 
-          <Button type="submit" disabled={createMutation.isPending} className="w-full" data-testid="button-create-product">
+          <Button type="submit" className="w-full" disabled={createMutation.isPending} data-testid="button-create-product">
             <Plus className="w-4 h-4 mr-2" />
             {createMutation.isPending ? 'Создание...' : 'Создать объявление'}
           </Button>

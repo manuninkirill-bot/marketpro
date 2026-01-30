@@ -153,5 +153,78 @@ export async function registerRoutes(
   // Serve uploaded files
   app.use('/uploads', (await import('express')).default.static(uploadsDir));
 
+  // Banners API
+  const bannersFile = path.join(process.cwd(), 'banners.json');
+  
+  const loadBanners = (): string[] => {
+    try {
+      if (fs.existsSync(bannersFile)) {
+        const data = fs.readFileSync(bannersFile, 'utf-8');
+        const parsed = JSON.parse(data);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch {}
+    return [];
+  };
+
+  const saveBanners = (banners: string[]) => {
+    fs.writeFileSync(bannersFile, JSON.stringify(banners, null, 2));
+  };
+
+  app.get('/api/banners', (req, res) => {
+    res.json(loadBanners());
+  });
+
+  app.post('/api/admin/banners', upload.single('banner'), (req, res) => {
+    try {
+      const index = parseInt(req.body.index || '0', 10);
+      const banners = loadBanners();
+      
+      if (req.file) {
+        const imageUrl = `/uploads/${req.file.filename}`;
+        while (banners.length <= index) {
+          banners.push('');
+        }
+        banners[index] = imageUrl;
+        saveBanners(banners.filter(b => b));
+      }
+      
+      res.json({ success: true, banners: loadBanners() });
+    } catch (error) {
+      console.error('Error uploading banner:', error);
+      res.status(500).json({ error: 'Failed to upload banner' });
+    }
+  });
+
+  app.post('/api/admin/banners/reorder', (req, res) => {
+    try {
+      const { banners } = req.body;
+      if (Array.isArray(banners)) {
+        saveBanners(banners.filter(b => b));
+      }
+      res.json({ success: true, banners: loadBanners() });
+    } catch (error) {
+      console.error('Error reordering banners:', error);
+      res.status(500).json({ error: 'Failed to reorder banners' });
+    }
+  });
+
+  app.delete('/api/admin/banners/:index', (req, res) => {
+    try {
+      const index = parseInt(req.params.index, 10);
+      const banners = loadBanners();
+      if (index >= 0 && index < banners.length) {
+        banners.splice(index, 1);
+        saveBanners(banners);
+      }
+      res.json({ success: true, banners: loadBanners() });
+    } catch (error) {
+      console.error('Error deleting banner:', error);
+      res.status(500).json({ error: 'Failed to delete banner' });
+    }
+  });
+
   return httpServer;
 }
