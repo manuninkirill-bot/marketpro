@@ -236,54 +236,79 @@ export async function registerRoutes(
         return res.status(400).json({ error: 'Ozon API credentials not configured' });
       }
 
-      // Step 1: Get product list
-      const listResponse = await fetch('https://api-seller.ozon.ru/v3/product/list', {
-        method: 'POST',
-        headers: {
-          'Client-Id': clientId,
-          'Api-Key': apiKey,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          filter: { visibility: 'ALL' },
-          limit: 1000,
-        }),
-      });
-
-      if (!listResponse.ok) {
-        const errorText = await listResponse.text();
-        console.error('Ozon list error:', errorText);
-        return res.status(500).json({ error: 'Failed to fetch Ozon products list' });
-      }
-
-      const listData = await listResponse.json() as any;
-      const productIds = listData.result?.items?.map((item: any) => item.product_id) || [];
+      // Step 1: Get ALL product IDs with pagination
+      let allProductIds: number[] = [];
+      let lastId = '';
       
-      if (productIds.length === 0) {
+      while (true) {
+        const listResponse = await fetch('https://api-seller.ozon.ru/v3/product/list', {
+          method: 'POST',
+          headers: {
+            'Client-Id': clientId,
+            'Api-Key': apiKey,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            filter: { visibility: 'ALL' },
+            limit: 1000,
+            last_id: lastId,
+          }),
+        });
+
+        if (!listResponse.ok) {
+          const errorText = await listResponse.text();
+          console.error('Ozon list error:', errorText);
+          return res.status(500).json({ error: 'Failed to fetch Ozon products list' });
+        }
+
+        const listData = await listResponse.json() as any;
+        const items = listData.result?.items || [];
+        const ids = items.map((item: any) => item.product_id);
+        allProductIds = allProductIds.concat(ids);
+        
+        lastId = listData.result?.last_id || '';
+        console.log(`Fetched ${ids.length} products, total: ${allProductIds.length}, lastId: ${lastId}`);
+        
+        if (!lastId || ids.length === 0) break;
+      }
+      
+      if (allProductIds.length === 0) {
         return res.json({ success: true, imported: 0, message: 'No products found in Ozon' });
       }
+      
+      console.log(`Found ${allProductIds.length} total product IDs, fetching details...`);
 
-      // Step 2: Get detailed product info
-      const infoResponse = await fetch('https://api-seller.ozon.ru/v3/product/info/list', {
-        method: 'POST',
-        headers: {
-          'Client-Id': clientId,
-          'Api-Key': apiKey,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          product_id: productIds,
-        }),
-      });
+      // Step 2: Get detailed product info in batches (max 1000 per request)
+      let allOzonProducts: any[] = [];
+      
+      for (let i = 0; i < allProductIds.length; i += 1000) {
+        const batchIds = allProductIds.slice(i, i + 1000);
+        
+        const infoResponse = await fetch('https://api-seller.ozon.ru/v3/product/info/list', {
+          method: 'POST',
+          headers: {
+            'Client-Id': clientId,
+            'Api-Key': apiKey,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            product_id: batchIds,
+          }),
+        });
 
-      if (!infoResponse.ok) {
-        const errorText = await infoResponse.text();
-        console.error('Ozon info error:', errorText);
-        return res.status(500).json({ error: 'Failed to fetch Ozon product details' });
+        if (!infoResponse.ok) {
+          const errorText = await infoResponse.text();
+          console.error('Ozon info error:', errorText);
+          continue;
+        }
+
+        const infoData = await infoResponse.json() as any;
+        const products = infoData.result?.items || infoData.items || [];
+        allOzonProducts = allOzonProducts.concat(products);
+        console.log(`Fetched details for batch ${Math.floor(i/1000) + 1}, got ${products.length} products`);
       }
-
-      const infoData = await infoResponse.json() as any;
-      const ozonProducts = infoData.result?.items || [];
+      
+      const ozonProducts = allOzonProducts;
 
       // Step 3: Convert and save products
       let imported = 0;
