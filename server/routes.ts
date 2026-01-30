@@ -528,26 +528,30 @@ function mapCategoryByName(name: string): string {
 // Extract color from product name
 function extractColorFromName(name: string): string {
   // Comprehensive list of tactical gear colors
+  // IMPORTANT: Multi-word colors MUST come before single-word colors to match correctly
   const colors = [
-    // Basic colors (English)
-    'Black', 'White', 'Grey', 'Gray', 'Green', 'Blue', 'Red', 'Brown', 'Tan', 'Orange', 'Yellow', 'Pink', 'Purple', 'Beige',
-    // Tactical colors
-    'Coyote', 'Olive', 'OD Green', 'Ranger Green', 'Adaptive Green', 'Foliage Green', 'OD',
-    'Shadow Grey', 'Wolf Grey', 'Mineral Grey', 'Urban Grey', 'Storm', 'Tungsten', 'Tung',
-    'Khaki', 'Sand', 'Desert', 'Earth', 'FDE', 'Flat Dark Earth', 'Kangaroo',
-    'Sentinel Blue', 'Dark Teal', 'Navy', 'Navy Blue', 'Pacific', 'Cadet',
-    // 5.11 specific colors
-    'Sandstone', 'Volcanic', 'Python', 'Turbulence', 'True Black', 'Coal',
+    // Compound colors (regex pattern for things like "Black/Grey", "Green/Coyote") - FIRST
+    '[A-Za-z]+\\/[A-Za-z]+',
+    // Multi-word colors (must come before single words they contain)
+    'Multicam Black', 'True Black', 'Stonewash Black',
+    'Shadow Grey', 'Wolf Grey', 'Mineral Grey', 'Urban Grey',
+    'Ranger Green', 'Adaptive Green', 'Foliage Green', 'OD Green', 'Olive Green', 'Military Green', 'Ol Green',
+    'Flat Dark Earth', 'Navy Blue', 'Dark Teal', 'Sentinel Blue',
+    'Tiger Stripe', 'US Woodland', 'PL Woodland', 'Crimson Sky',
     // Camo patterns  
-    'Multicam', 'MultiCam', 'Multicam Black', 'Woodland', 'PL Woodland', 'Flecktarn', 'Vegetato',
-    'Kryptek', 'A-TACS', 'Digital', 'Marpat', 'Tropentarn', 'Pencott', 'Tiger Stripe',
-    'US Woodland', 'CCE',
+    'Multicam', 'MultiCam', 'Woodland', 'Flecktarn', 'Vegetato',
+    'Kryptek', 'A-TACS', 'Digital', 'Marpat', 'Tropentarn', 'Pencott',
+    // 5.11 specific colors
+    'Sandstone', 'Volcanic', 'Python', 'Turbulence', 'Coal', 'Kangaroo',
+    // Tactical colors
+    'Coyote', 'Olive', 'Storm', 'Tungsten', 'Tung',
+    'Khaki', 'Sand', 'Desert', 'Earth', 'FDE', 'Pacific', 'Cadet',
     // Special
-    'RAL7013', 'RAL\\d+', 'Emerald', 'Rock', 'Curry', 'Clay', 'Crimson Sky', 'Ol Green',
+    'RAL7013', 'RAL\\d+', 'Emerald', 'Rock', 'Curry', 'Clay', 'CCE',
     // Russian colors
     'Хаки', 'Черный', 'Белый', 'Серый', 'Зеленый', 'Синий', 'Коричневый', 'Песочный', 'Бежевый', 'Оливковый',
-    // Compound colors (must be last due to regex pattern)
-    '[A-Za-z]+\\/[A-Za-z]+', // Pattern like "Black/Grey", "Green/Coyote"
+    // Basic single-word colors (LAST - so multi-word colors match first)
+    'Black', 'White', 'Grey', 'Gray', 'Green', 'Blue', 'Red', 'Brown', 'Tan', 'Orange', 'Yellow', 'Pink', 'Purple', 'Beige', 'Navy', 'OD',
   ];
   
   // Create pattern from colors list - also handle color before size (S, M, L, XL, XXL, etc.)
