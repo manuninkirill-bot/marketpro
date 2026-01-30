@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
-import { ShoppingBag, ArrowRight } from 'lucide-react';
+import { ShoppingBag, ArrowRight, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CartItemCard } from '@/components/cart-item';
 import { EmptyState } from '@/components/empty-state';
@@ -13,6 +13,7 @@ import type { Product } from '@shared/schema';
 export default function Cart() {
   const [, navigate] = useLocation();
   const { items, getTotal, getCartWithProducts, clearCart } = useCart();
+  const [orderPlaced, setOrderPlaced] = useState(false);
 
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
@@ -51,19 +52,10 @@ export default function Cart() {
       };
 
       tg.sendData(JSON.stringify(orderData));
-    } else {
-      const orderText = cartItems
-        .map(
-          (item) =>
-            `${item.product.name} (${item.variant.color || item.variant.sku}) x${item.quantity} = ${(item.variant.price * item.quantity).toLocaleString('ru-RU')} ₽`
-        )
-        .join('\n');
-
-      const message = `Заказ:\n${orderText}\n\nИтого: ${total.toLocaleString('ru-RU')} ₽`;
-      
-      alert(`Заказ сформирован!\n\n${message}`);
-      clearCart();
     }
+    
+    clearCart();
+    setOrderPlaced(true);
   };
 
   if (isLoading) {
@@ -72,6 +64,25 @@ export default function Cart() {
         {Array.from({ length: 3 }).map((_, i) => (
           <Skeleton key={i} className="h-24 w-full rounded-md" />
         ))}
+      </div>
+    );
+  }
+
+  if (orderPlaced) {
+    return (
+      <div className="p-4 flex flex-col items-center justify-center min-h-[60vh]" data-testid="order-success">
+        <CheckCircle className="w-16 h-16 text-green-500 mb-4" />
+        <h2 className="text-xl font-semibold text-center mb-2">Ваш заказ оформлен!</h2>
+        <p className="text-center text-muted-foreground mb-6">
+          Ваш заказ оформлен и отправлен менеджеру, продолжите в телеграмм для уточнения реквизитов для оплаты @jorriko
+        </p>
+        <Button 
+          variant="outline" 
+          onClick={() => navigate('/')}
+          data-testid="button-continue-shopping"
+        >
+          Вернуться в каталог
+        </Button>
       </div>
     );
   }
