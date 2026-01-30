@@ -331,7 +331,9 @@ export async function registerRoutes(
             const descData = await descResponse.json() as any;
             const desc = descData.result?.description;
             if (desc) {
-              descriptionsMap.set(productId, desc);
+              // Clean HTML tags from description
+              const cleanDesc = desc.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '');
+              descriptionsMap.set(productId, cleanDesc);
             }
           }
         } catch (err) {
@@ -372,7 +374,9 @@ export async function registerRoutes(
                 // Attribute 4191 is the description
                 const descAttr = attrs.find((a: any) => a.id === 4191);
                 if (descAttr?.values?.[0]?.value) {
-                  descriptionsMap.set(item.id, descAttr.values[0].value);
+                  // Clean HTML tags from description
+                  const cleanDesc = descAttr.values[0].value.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, '');
+                  descriptionsMap.set(item.id, cleanDesc);
                 }
               }
             }
