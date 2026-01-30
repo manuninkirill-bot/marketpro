@@ -317,7 +317,7 @@ export async function registerRoutes(
       // Helper to fetch single description
       const fetchDesc = async (productId: number, offerId: string): Promise<void> => {
         try {
-          const descResponse = await fetch('https://api-seller.ozon.ru/v2/product/info/description', {
+          const descResponse = await fetch('https://api-seller.ozon.ru/v1/product/info/description', {
             method: 'POST',
             headers: {
               'Client-Id': clientId,
