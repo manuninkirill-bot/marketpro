@@ -347,6 +347,48 @@ export async function registerRoutes(
         console.log(`Fetched descriptions batch ${Math.floor(i/50) + 1}/${Math.ceil(productsWithOffers.length/50)}, got ${descriptionsMap.size} total`);
       }
 
+      // Step 3b: Fallback - get descriptions from attributes for products without description
+      const missingDescIds = ozonProducts.filter((p: any) => !descriptionsMap.has(p.id)).map((p: any) => p.id);
+      console.log(`Fetching ${missingDescIds.length} missing descriptions from attributes...`);
+      
+      // Helper to fetch descriptions from attributes (batch of 100)
+      const fetchAttrDescs = async (productIds: number[]): Promise<void> => {
+        try {
+          const attrResponse = await fetch('https://api-seller.ozon.ru/v4/product/info/attributes', {
+            method: 'POST',
+            headers: {
+              'Client-Id': clientId,
+              'Api-Key': apiKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ filter: { product_id: productIds }, limit: 100 }),
+          });
+
+          if (attrResponse.ok) {
+            const attrData = await attrResponse.json() as any;
+            if (attrData.result) {
+              for (const item of attrData.result) {
+                const attrs = item.attributes || [];
+                // Attribute 4191 is the description
+                const descAttr = attrs.find((a: any) => a.id === 4191);
+                if (descAttr?.values?.[0]?.value) {
+                  descriptionsMap.set(item.id, descAttr.values[0].value);
+                }
+              }
+            }
+          }
+        } catch (err) {
+          // Silently continue on error
+        }
+      };
+      
+      // Fetch in batches of 100
+      for (let i = 0; i < missingDescIds.length; i += 100) {
+        const batch = missingDescIds.slice(i, i + 100);
+        await fetchAttrDescs(batch);
+        console.log(`Fetched attr descriptions batch ${Math.floor(i/100) + 1}/${Math.ceil(missingDescIds.length/100)}, got ${descriptionsMap.size} total`);
+      }
+
       // Step 4: Group products by model_id and convert
       console.log('Grouping products by model...');
       
