@@ -1,13 +1,41 @@
 import type { Product, ProductVariant } from '@shared/schema';
+import * as fs from 'fs';
+import * as path from 'path';
 
 const GITHUB_REPO = 'manuninkirill-bot/market';
 const GITHUB_API_BASE = 'https://api.github.com';
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com';
 const CACHE_TTL = 60 * 60 * 1000; // 60 minutes cache
+const PRODUCTS_DATA_FILE = path.join(process.cwd(), 'data', 'products.json');
 
 interface CachedData {
   products: Product[];
   timestamp: number;
+}
+
+function loadSavedProducts(): Map<string, Product> {
+  try {
+    if (fs.existsSync(PRODUCTS_DATA_FILE)) {
+      const data = JSON.parse(fs.readFileSync(PRODUCTS_DATA_FILE, 'utf-8'));
+      return new Map(Object.entries(data));
+    }
+  } catch (e) {
+    console.warn('Failed to load saved products:', e);
+  }
+  return new Map();
+}
+
+function saveProductsToFile(products: Map<string, Product>) {
+  try {
+    const dir = path.dirname(PRODUCTS_DATA_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const obj = Object.fromEntries(products);
+    fs.writeFileSync(PRODUCTS_DATA_FILE, JSON.stringify(obj, null, 2));
+  } catch (e) {
+    console.warn('Failed to save products:', e);
+  }
 }
 
 export interface IStorage {
@@ -218,6 +246,30 @@ function parseDescriptionFile(content: string): { description: string; variants:
 export class MemStorage implements IStorage {
   private cache: CachedData | null = null;
   private fetchPromise: Promise<Product[]> | null = null;
+  private savedProducts: Map<string, Product> = loadSavedProducts();
+
+  private mergeWithSaved(products: Product[]): Product[] {
+    const result: Product[] = [];
+    const usedIds = new Set<string>();
+    
+    for (const product of products) {
+      const saved = this.savedProducts.get(product.id);
+      if (saved) {
+        result.push(saved);
+      } else {
+        result.push(product);
+      }
+      usedIds.add(product.id);
+    }
+    
+    for (const [id, product] of Array.from(this.savedProducts.entries())) {
+      if (!usedIds.has(id)) {
+        result.push(product);
+      }
+    }
+    
+    return result;
+  }
 
   async getProducts(): Promise<Product[]> {
     if (this.cache && (Date.now() - this.cache.timestamp < CACHE_TTL)) {
@@ -237,15 +289,18 @@ export class MemStorage implements IStorage {
     try {
       const products = await this.fetchPromise;
       if (products.length > 0) {
-        this.cache = { products, timestamp: Date.now() };
+        const merged = this.mergeWithSaved(products);
+        this.cache = { products: merged, timestamp: Date.now() };
+        return merged;
       } else if (!this.cache) {
-        // Ultimate fallback if nothing loaded yet and GitHub fails
-        return FALLBACK_PRODUCTS;
+        const merged = this.mergeWithSaved(FALLBACK_PRODUCTS);
+        return merged;
       }
-      return products;
+      return this.cache.products;
     } catch (e) {
       console.warn('Refresh failed, using cache or fallback');
-      return this.cache?.products || FALLBACK_PRODUCTS;
+      const fallback = this.cache?.products || FALLBACK_PRODUCTS;
+      return this.mergeWithSaved(fallback);
     } finally {
       this.fetchPromise = null;
     }
@@ -355,6 +410,10 @@ export class MemStorage implements IStorage {
     const updated = { ...products[index], ...data, id };
     products[index] = updated;
     this.cache = { products, timestamp: Date.now() };
+    
+    this.savedProducts.set(id, updated);
+    saveProductsToFile(this.savedProducts);
+    
     return updated;
   }
 
@@ -366,6 +425,10 @@ export class MemStorage implements IStorage {
     
     products.splice(index, 1);
     this.cache = { products, timestamp: Date.now() };
+    
+    this.savedProducts.delete(id);
+    saveProductsToFile(this.savedProducts);
+    
     return true;
   }
 
@@ -377,6 +440,10 @@ export class MemStorage implements IStorage {
     const newProduct: Product = { ...data, id } as Product;
     products.push(newProduct);
     this.cache = { products, timestamp: Date.now() };
+    
+    this.savedProducts.set(id, newProduct);
+    saveProductsToFile(this.savedProducts);
+    
     return newProduct;
   }
 }
