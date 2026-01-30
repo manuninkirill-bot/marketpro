@@ -298,23 +298,14 @@ function ProductsManager() {
                               </div>
                             ))}
                           </div>
-                          <div className="mt-2">
-                            <Input
-                              placeholder="Добавить URL фото..."
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  const input = e.target as HTMLInputElement;
-                                  if (input.value) {
-                                    const newImages = [...(variant.images || []), input.value];
-                                    updateVariantImages(product.id, vIndex, newImages);
-                                    input.value = '';
-                                  }
-                                }
-                              }}
-                              className="text-sm"
-                            />
-                            <p className="text-xs text-muted-foreground mt-1">Нажмите Enter для добавления</p>
-                          </div>
+                          <VariantPhotoUploader
+                            productId={product.id}
+                            variantIndex={vIndex}
+                            onUpload={(url) => {
+                              const newImages = [...(variant.images || []), url];
+                              updateVariantImages(product.id, vIndex, newImages);
+                            }}
+                          />
                         </div>
                       </div>
                     ))}
@@ -348,6 +339,69 @@ function ProductsManager() {
           </Card>
         );
       })}
+    </div>
+  );
+}
+
+function VariantPhotoUploader({ 
+  productId, 
+  variantIndex, 
+  onUpload 
+}: { 
+  productId: string; 
+  variantIndex: number; 
+  onUpload: (url: string) => void;
+}) {
+  const { toast } = useToast();
+  const [uploading, setUploading] = useState(false);
+
+  const handleUpload = async (file: File) => {
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('image', file);
+
+    try {
+      const res = await fetch('/api/admin/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        onUpload(data.url);
+        toast({ title: 'Загружено' });
+      } else {
+        toast({ title: 'Ошибка', variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Ошибка', variant: 'destructive' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="mt-2">
+      <label className="flex items-center justify-center gap-2 p-2 border-2 border-dashed border-primary/30 rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+        {uploading ? (
+          <span className="text-sm text-muted-foreground">Загрузка...</span>
+        ) : (
+          <>
+            <Upload className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm text-muted-foreground">Добавить фото</span>
+          </>
+        )}
+        <input
+          type="file"
+          accept="image/*"
+          className="hidden"
+          disabled={uploading}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleUpload(file);
+          }}
+          data-testid={`input-upload-photo-${productId}-${variantIndex}`}
+        />
+      </label>
     </div>
   );
 }
