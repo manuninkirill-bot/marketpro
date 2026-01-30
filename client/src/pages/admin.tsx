@@ -6,10 +6,17 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAdminAuth } from '@/lib/admin-auth';
 import { useToast } from '@/hooks/use-toast';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import type { Product, ProductVariant } from '@shared/schema';
+import banner1 from '@/assets/banner1.png';
+import banner2 from '@/assets/banner2.png';
+import banner3 from '@/assets/banner3.png';
+
+const CATEGORIES = ['Рюкзаки', 'Сумки', 'Ремни', 'Разгрузки', 'Подсумки', 'Аксессуары'] as const;
+const defaultBannerImages = [banner1, banner2, banner3];
 
 type AdminTab = 'products' | 'banners' | 'add-product';
 
@@ -198,11 +205,19 @@ function ProductsManager() {
 
                 <div>
                   <label className="text-sm font-medium block mb-1">Категория</label>
-                  <Input 
+                  <Select 
                     value={currentData.category || ''} 
-                    onChange={(e) => updateField(product.id, 'category', e.target.value)}
-                    data-testid={`input-category-${product.id}`}
-                  />
+                    onValueChange={(value) => updateField(product.id, 'category', value)}
+                  >
+                    <SelectTrigger data-testid={`select-category-${product.id}`}>
+                      <SelectValue placeholder="Выберите категорию" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CATEGORIES.map((cat) => (
+                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div>
@@ -414,7 +429,8 @@ function BannersManager() {
     queryKey: ['/api/banners'],
   });
 
-  const displayBanners = banners || [];
+  const hasCustomBanners = banners && banners.length > 0;
+  const displayBanners = hasCustomBanners ? banners : defaultBannerImages;
 
   const handleUpload = async (index: number, file: File) => {
     setUploading(index);
@@ -475,80 +491,69 @@ function BannersManager() {
     }
   };
 
-  const slots = Array.from({ length: 10 }, (_, i) => i);
+  const uploadSlots = Array.from({ length: Math.max(0, 10 - (hasCustomBanners ? banners.length : 0)) }, (_, i) => 
+    hasCustomBanners ? banners.length + i : i
+  );
 
   return (
     <div className="space-y-4" data-testid="banners-manager">
-      <p className="text-sm text-muted-foreground">
-        Загрузите до 10 баннеров. Используйте стрелки для изменения порядка. Размер: 1200x600px.
-      </p>
+      <div className="space-y-2">
+        <p className="text-sm font-medium">Текущие баннеры ({displayBanners.length})</p>
+        {!hasCustomBanners && (
+          <p className="text-xs text-muted-foreground">Используются стандартные баннеры. Загрузите свои для замены.</p>
+        )}
+      </div>
       
-      <div className="grid grid-cols-2 gap-3">
-        {slots.map((index) => {
-          const banner = displayBanners[index];
-          const isActive = index < displayBanners.length && banner;
-          
-          return (
-            <Card key={index} className={`border-2 ${isActive ? 'border-primary/40' : 'border-dashed border-muted-foreground/30'}`}>
-              <CardContent className="p-2">
-                {isActive ? (
-                  <div className="space-y-2">
-                    <div className="relative aspect-[2/1] rounded overflow-hidden">
-                      <img 
-                        src={banner} 
-                        alt={`Баннер ${index + 1}`} 
-                        className="w-full h-full object-cover"
-                      />
-                      <span className="absolute top-1 left-1 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
-                        {index + 1}
-                      </span>
-                    </div>
-                    <div className="flex gap-1 justify-center">
-                      <button
-                        onClick={() => moveBanner(index, 'up')}
-                        disabled={index === 0}
-                        className="p-1.5 rounded bg-muted hover:bg-muted/80 disabled:opacity-30"
-                        data-testid={`button-banner-up-${index}`}
-                      >
-                        <ArrowUp className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => moveBanner(index, 'down')}
-                        disabled={index === displayBanners.length - 1}
-                        className="p-1.5 rounded bg-muted hover:bg-muted/80 disabled:opacity-30"
-                        data-testid={`button-banner-down-${index}`}
-                      >
-                        <ArrowDown className="w-4 h-4" />
-                      </button>
-                      <label className="p-1.5 rounded bg-primary/20 hover:bg-primary/30 cursor-pointer">
-                        <Upload className="w-4 h-4" />
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) handleUpload(index, file);
-                          }}
-                        />
-                      </label>
-                      <button
-                        onClick={() => handleDelete(index)}
-                        className="p-1.5 rounded bg-destructive/20 hover:bg-destructive/30 text-destructive"
-                        data-testid={`button-banner-delete-${index}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
+      <div className="grid grid-cols-3 gap-2">
+        {displayBanners.map((banner, index) => (
+          <div key={index} className="relative aspect-[2/1] rounded-lg overflow-hidden border-2 border-primary/40 group">
+            <img src={banner} alt={`Баннер ${index + 1}`} className="w-full h-full object-cover" />
+            <span className="absolute top-1 left-1 bg-black/70 text-white text-xs px-2 py-0.5 rounded">
+              {index + 1}
+            </span>
+            {hasCustomBanners && (
+              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
+                <button
+                  onClick={() => moveBanner(index, 'up')}
+                  disabled={index === 0}
+                  className="bg-white/90 text-black rounded p-1.5 disabled:opacity-30"
+                >
+                  <ArrowUp className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => moveBanner(index, 'down')}
+                  disabled={index === displayBanners.length - 1}
+                  className="bg-white/90 text-black rounded p-1.5 disabled:opacity-30"
+                >
+                  <ArrowDown className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => handleDelete(index)}
+                  className="bg-destructive text-white rounded p-1.5"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {uploadSlots.length > 0 && (
+        <div className="border-t pt-4">
+          <p className="text-sm font-medium mb-2">Добавить баннеры</p>
+          <p className="text-xs text-muted-foreground mb-3">Рекомендуемый размер: 1200x600px</p>
+          <div className="grid grid-cols-3 gap-2">
+            {uploadSlots.slice(0, 3).map((slotIndex) => (
+              <Card key={slotIndex} className="border-2 border-dashed border-muted-foreground/30">
+                <CardContent className="p-2">
                   <label className="aspect-[2/1] flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 rounded transition-colors">
-                    {uploading === index ? (
+                    {uploading === slotIndex ? (
                       <span className="text-sm text-muted-foreground">Загрузка...</span>
                     ) : (
                       <>
-                        <Upload className="w-8 h-8 text-muted-foreground mb-1" />
-                        <span className="text-xs text-muted-foreground">Баннер {index + 1}</span>
+                        <Upload className="w-6 h-6 text-muted-foreground mb-1" />
+                        <span className="text-xs text-muted-foreground">+</span>
                       </>
                     )}
                     <input
@@ -558,17 +563,17 @@ function BannersManager() {
                       disabled={uploading !== null}
                       onChange={(e) => {
                         const file = e.target.files?.[0];
-                        if (file) handleUpload(index, file);
+                        if (file) handleUpload(slotIndex, file);
                       }}
-                      data-testid={`input-banner-${index + 1}`}
+                      data-testid={`input-banner-${slotIndex + 1}`}
                     />
                   </label>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -683,13 +688,17 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
           </div>
 
           <div>
-            <label className="text-sm font-medium">Категория</label>
-            <Input 
-              value={category} 
-              onChange={(e) => setCategory(e.target.value)}
-              placeholder="Например: CCW сумки"
-              data-testid="input-new-category"
-            />
+            <label className="text-sm font-medium">Категория *</label>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger data-testid="select-new-category">
+                <SelectValue placeholder="Выберите категорию" />
+              </SelectTrigger>
+              <SelectContent>
+                {CATEGORIES.map((cat) => (
+                  <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div>
