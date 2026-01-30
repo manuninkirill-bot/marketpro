@@ -418,7 +418,14 @@ export async function registerRoutes(
         const firstVariant = variants[0];
         const baseName = getBaseProductName(firstVariant.name);
         const category = mapCategoryByName(firstVariant.name);
-        const description = descriptionsMap.get(firstVariant.id) || '';
+        // Find description from any variant in the group
+        let description = '';
+        for (const v of variants) {
+          if (descriptionsMap.has(v.id)) {
+            description = descriptionsMap.get(v.id)!;
+            break;
+          }
+        }
         
         // Create variants array
         const productVariants = variants.map((v: any) => {
