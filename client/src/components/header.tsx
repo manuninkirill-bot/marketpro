@@ -3,7 +3,8 @@ import { ShoppingCart, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCart } from '@/lib/cart';
-import logoImg from '@assets/logo.png';
+import { useQuery } from '@tanstack/react-query';
+import defaultLogoImg from '@assets/logo.png';
 
 export function Header() {
   const [location] = useLocation();
@@ -12,13 +13,19 @@ export function Header() {
   const isCartPage = location === '/cart';
   const isAdminPage = location === '/admin' || location === '/admin-login';
 
+  const { data: logoData } = useQuery<{ url: string | null }>({
+    queryKey: ['/api/logo'],
+  });
+
+  const logoSrc = logoData?.url || defaultLogoImg;
+
   return (
     <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
       <div className="flex items-center justify-between gap-4 px-4 h-20">
         <Link href="/" data-testid="link-home">
           <div className="flex items-center gap-2">
             <img 
-              src={logoImg} 
+              src={logoSrc} 
               alt="ПРО ЭКИП EDC" 
               className="h-[68px] w-auto object-contain"
               data-testid="img-logo"

@@ -188,6 +188,55 @@ export async function registerRoutes(
   // Serve uploaded files
   app.use('/uploads', (await import('express')).default.static(uploadsDir));
 
+  // Logo API
+  const logoFile = path.join(process.cwd(), 'logo-config.json');
+  
+  const loadLogoUrl = (): string | null => {
+    try {
+      if (fs.existsSync(logoFile)) {
+        const data = fs.readFileSync(logoFile, 'utf-8');
+        const parsed = JSON.parse(data);
+        return parsed.url || null;
+      }
+    } catch {}
+    return null;
+  };
+
+  const saveLogoUrl = (url: string) => {
+    fs.writeFileSync(logoFile, JSON.stringify({ url }, null, 2));
+  };
+
+  app.get('/api/logo', (req, res) => {
+    const url = loadLogoUrl();
+    res.json({ url });
+  });
+
+  app.post('/api/admin/logo', upload.single('logo'), (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded' });
+      }
+      const logoUrl = `/uploads/${req.file.filename}`;
+      saveLogoUrl(logoUrl);
+      res.json({ url: logoUrl });
+    } catch (error) {
+      console.error('Error uploading logo:', error);
+      res.status(500).json({ error: 'Failed to upload logo' });
+    }
+  });
+
+  app.delete('/api/admin/logo', (req, res) => {
+    try {
+      if (fs.existsSync(logoFile)) {
+        fs.unlinkSync(logoFile);
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error('Error resetting logo:', error);
+      res.status(500).json({ error: 'Failed to reset logo' });
+    }
+  });
+
   // Banners API
   const bannersFile = path.join(process.cwd(), 'banners.json');
   

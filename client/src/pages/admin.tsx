@@ -19,7 +19,7 @@ import banner3 from '@/assets/banner3.png';
 const CATEGORIES = ['Рюкзаки', 'Сумки', 'Ремни', 'Разгрузки', 'Подсумки', 'Аксессуары'] as const;
 const defaultBannerImages = [banner1, banner2, banner3];
 
-type AdminTab = 'products' | 'banners' | 'add-product' | 'ozon' | 'moysklad';
+type AdminTab = 'products' | 'banners' | 'add-product' | 'ozon' | 'moysklad' | 'logo';
 
 export default function Admin() {
   const { isAdmin, logout } = useAdminAuth();
@@ -94,12 +94,22 @@ export default function Admin() {
             <Database className="w-4 h-4 mr-2" />
             МойСклад
           </Button>
+          <Button
+            variant={activeTab === 'logo' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setActiveTab('logo')}
+            data-testid="button-tab-logo"
+          >
+            <Image className="w-4 h-4 mr-2" />
+            Лого
+          </Button>
         </div>
 
         {activeTab === 'products' && <ProductsManager />}
         {activeTab === 'ozon' && <OzonManager />}
         {activeTab === 'moysklad' && <MoySkladManager />}
         {activeTab === 'banners' && <BannersManager />}
+        {activeTab === 'logo' && <LogoManager />}
         {activeTab === 'add-product' && <AddProduct onSuccess={() => setActiveTab('products')} />}
       </div>
     </div>
@@ -1207,6 +1217,128 @@ function MoySkladManager() {
             </div>
           </div>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function LogoManager() {
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  
+  const { data: logoData, refetch } = useQuery<{ url: string | null }>({
+    queryKey: ['/api/logo'],
+  });
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('logo', file);
+    
+    try {
+      const response = await fetch('/api/admin/logo', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (response.ok) {
+        toast({ title: 'Лого обновлено' });
+        refetch();
+        queryClient.invalidateQueries({ queryKey: ['/api/logo'] });
+      } else {
+        toast({ title: 'Ошибка загрузки', variant: 'destructive' });
+      }
+    } catch {
+      toast({ title: 'Ошибка загрузки', variant: 'destructive' });
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleReset = async () => {
+    try {
+      const response = await fetch('/api/admin/logo', { method: 'DELETE' });
+      if (response.ok) {
+        toast({ title: 'Лого сброшено на стандартное' });
+        refetch();
+        queryClient.invalidateQueries({ queryKey: ['/api/logo'] });
+      }
+    } catch {
+      toast({ title: 'Ошибка сброса', variant: 'destructive' });
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Image className="w-5 h-5" />
+          Логотип магазина
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex flex-col items-center gap-4 p-6 border-2 border-dashed rounded-lg">
+          <div className="bg-muted p-4 rounded-lg">
+            {logoData?.url ? (
+              <img 
+                src={logoData.url} 
+                alt="Текущий логотип" 
+                className="h-20 w-auto object-contain"
+                data-testid="img-current-logo"
+              />
+            ) : (
+              <div className="h-20 flex items-center justify-center text-muted-foreground">
+                Стандартный логотип
+              </div>
+            )}
+          </div>
+          
+          <p className="text-sm text-muted-foreground text-center">
+            {logoData?.url ? 'Загружено пользовательское лого' : 'Используется стандартный логотип'}
+          </p>
+        </div>
+
+        <div className="flex gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleUpload}
+            className="hidden"
+            data-testid="input-logo-upload"
+          />
+          <Button 
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="flex-1"
+            data-testid="button-upload-logo"
+          >
+            <Upload className="w-4 h-4 mr-2" />
+            {uploading ? 'Загрузка...' : 'Загрузить новое лого'}
+          </Button>
+          
+          {logoData?.url && (
+            <Button 
+              variant="outline" 
+              onClick={handleReset}
+              data-testid="button-reset-logo"
+            >
+              <X className="w-4 h-4 mr-2" />
+              Сбросить
+            </Button>
+          )}
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          Рекомендуемый размер: 200x80 пикселей. Поддерживаются PNG, JPG, SVG.
+        </p>
       </CardContent>
     </Card>
   );
