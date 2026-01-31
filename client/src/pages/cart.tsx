@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCart } from '@/lib/cart';
 import { getTelegram, showBackButton, hideBackButton, hapticFeedback } from '@/lib/telegram';
 import { apiRequest } from '@/lib/queryClient';
+import { useAdminAuth } from '@/lib/admin-auth';
 import type { Product } from '@shared/schema';
 
 export default function Cart() {
@@ -18,6 +19,8 @@ export default function Cart() {
   const { items, getTotal, getCartWithProducts, clearCart } = useCart();
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [showOrderForm, setShowOrderForm] = useState(false);
+  const [customChatId, setCustomChatId] = useState('');
+  const { isAdmin } = useAdminAuth();
   
   const [formData, setFormData] = useState({
     fullName: '',
@@ -60,6 +63,7 @@ export default function Cart() {
         total: number;
       }>;
       total: number;
+      customChatId?: string;
     }) => {
       return apiRequest('POST', '/api/orders/telegram', orderData);
     },
@@ -96,6 +100,7 @@ export default function Cart() {
         total: item.variant.price * item.quantity,
       })),
       total,
+      ...(isAdmin && customChatId ? { customChatId } : {}),
     };
 
     sendOrderMutation.mutate(orderData);
@@ -209,6 +214,23 @@ export default function Cart() {
               data-testid="input-cdek-point"
             />
           </div>
+
+          {isAdmin && (
+            <div className="mt-4 p-3 border border-dashed border-primary/50 rounded-md">
+              <Label htmlFor="customChatId" className="text-primary">Получатель заказа (Telegram)</Label>
+              <Input
+                id="customChatId"
+                placeholder="Chat ID, @username канала или группы"
+                value={customChatId}
+                onChange={(e) => setCustomChatId(e.target.value)}
+                className="mt-1"
+                data-testid="input-custom-chat-id"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Оставьте пустым для отправки по умолчанию (@jorriko)
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="mt-6 p-3 bg-muted rounded-md">

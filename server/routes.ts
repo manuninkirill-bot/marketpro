@@ -847,23 +847,24 @@ export async function registerRoutes(
   // Send order to Telegram
   app.post('/api/orders/telegram', async (req, res) => {
     try {
-      const { customer, items, total } = req.body;
+      const { customer, items, total, customChatId } = req.body;
       
       if (!customer || !items || !total) {
         return res.status(400).json({ error: 'Missing order data' });
       }
 
       const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-      const MANAGER_CHAT_ID = process.env.MANAGER_TELEGRAM_CHAT_ID || ''; // Chat ID менеджера @jorriko
+      const DEFAULT_CHAT_ID = process.env.MANAGER_TELEGRAM_CHAT_ID || '';
+      const CHAT_ID = customChatId || DEFAULT_CHAT_ID; // Используем кастомный chat_id если указан
       
       if (!TELEGRAM_BOT_TOKEN) {
         console.error('TELEGRAM_BOT_TOKEN not configured');
         return res.status(500).json({ error: 'Telegram not configured' });
       }
       
-      if (!MANAGER_CHAT_ID) {
-        console.error('MANAGER_TELEGRAM_CHAT_ID not configured');
-        return res.status(500).json({ error: 'Manager chat ID not configured' });
+      if (!CHAT_ID) {
+        console.error('No chat ID provided');
+        return res.status(500).json({ error: 'Chat ID not configured' });
       }
 
       let message = `🛒 *НОВЫЙ ЗАКАЗ*\n\n`;
@@ -889,7 +890,7 @@ export async function registerRoutes(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          chat_id: MANAGER_CHAT_ID,
+          chat_id: CHAT_ID,
           text: message,
           parse_mode: 'Markdown'
         })
