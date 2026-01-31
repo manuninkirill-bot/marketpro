@@ -17,6 +17,59 @@ function pluralize(n: number, one: string, few: string, many: string): string {
   return many;
 }
 
+function getColorHex(colorName: string): string {
+  const name = (colorName || '').toLowerCase().trim();
+  const colorMap: Record<string, string> = {
+    'black': '#1a1a1a',
+    'черный': '#1a1a1a',
+    'чёрный': '#1a1a1a',
+    'white': '#ffffff',
+    'белый': '#ffffff',
+    'red': '#dc2626',
+    'красный': '#dc2626',
+    'blue': '#2563eb',
+    'синий': '#2563eb',
+    'navy': '#1e3a5f',
+    'green': '#16a34a',
+    'зеленый': '#16a34a',
+    'зелёный': '#16a34a',
+    'olive': '#6b7c3f',
+    'олива': '#6b7c3f',
+    'оливковый': '#6b7c3f',
+    'khaki': '#c3b091',
+    'хаки': '#c3b091',
+    'tan': '#d2b48c',
+    'coyote': '#8b7355',
+    'койот': '#8b7355',
+    'brown': '#8b4513',
+    'коричневый': '#8b4513',
+    'grey': '#6b7280',
+    'gray': '#6b7280',
+    'серый': '#6b7280',
+    'orange': '#ea580c',
+    'оранжевый': '#ea580c',
+    'yellow': '#eab308',
+    'желтый': '#eab308',
+    'жёлтый': '#eab308',
+    'pink': '#ec4899',
+    'розовый': '#ec4899',
+    'purple': '#9333ea',
+    'фиолетовый': '#9333ea',
+    'multicam': 'linear-gradient(45deg, #5c4033, #8b7355, #6b7c3f)',
+    'мультикам': 'linear-gradient(45deg, #5c4033, #8b7355, #6b7c3f)',
+    'ranger green': '#4a5d4a',
+    'adaptive green': '#5a6b4a',
+    'shadow grey': '#4a4a4a',
+    'stone': '#8a8a7a',
+    'stonewash': '#7a8a9a',
+  };
+  
+  for (const [key, value] of Object.entries(colorMap)) {
+    if (name.includes(key)) return value;
+  }
+  return '#9ca3af';
+}
+
 export function ProductCard({ product, stockData }: ProductCardProps) {
   const variants = product.variants as ProductVariant[];
   const firstVariant = variants[0];
@@ -66,6 +119,20 @@ export function ProductCard({ product, stockData }: ProductCardProps) {
           >
             {product.name}
           </h3>
+          <div className="flex items-center gap-1 mb-0.5 flex-wrap">
+            {variants.slice(0, 6).map((v, i) => (
+              <div
+                key={i}
+                className="w-3 h-3 rounded-full border border-gray-300 flex-shrink-0"
+                style={{ background: getColorHex(v.color || '') }}
+                title={v.color || 'Стандартный'}
+                data-testid={`color-dot-${product.id}-${i}`}
+              />
+            ))}
+            {variants.length > 6 && (
+              <span className="text-[8px] text-muted-foreground">+{variants.length - 6}</span>
+            )}
+          </div>
           <div className="flex items-center justify-between gap-1">
             <span
               className="font-semibold text-xs text-foreground"
