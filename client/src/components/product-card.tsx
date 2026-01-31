@@ -163,7 +163,7 @@ export function ProductCard({ product, stockData }: ProductCardProps) {
             {product.name}
           </h3>
           <div className="flex items-center gap-1 mb-0.5 flex-wrap">
-            {variants.slice(0, 6).map((v, i) => (
+            {variants.slice(0, 5).map((v, i) => (
               isAdmin ? (
                 <div 
                   key={i} 
@@ -187,8 +187,8 @@ export function ProductCard({ product, stockData }: ProductCardProps) {
                 />
               )
             ))}
-            {variants.length > 6 && (
-              <span className="text-[8px] text-muted-foreground">+{variants.length - 6}</span>
+            {variants.length > 5 && (
+              <span className="text-[8px] text-muted-foreground">+{variants.length - 5}</span>
             )}
           </div>
           <div className="flex items-center justify-between gap-1">
