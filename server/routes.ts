@@ -119,7 +119,7 @@ export async function registerRoutes(
 
   app.post('/api/admin/products', async (req, res) => {
     try {
-      const { name, description, category, variants } = req.body;
+      const { name, description, category, brand, variants } = req.body;
       const variantsWithIds = variants.map((v: any, i: number) => ({
         ...v,
         id: v.id || `variant-${Date.now()}-${i}`,
@@ -128,12 +128,46 @@ export async function registerRoutes(
         name,
         description: description || '',
         category: category || '',
+        brand: brand || 'Другие',
         variants: variantsWithIds,
       });
       res.json(product);
     } catch (error) {
       console.error('Error creating product:', error);
       res.status(500).json({ error: 'Failed to create product' });
+    }
+  });
+
+  // Auto-assign brands based on product names
+  app.post('/api/admin/auto-assign-brands', async (req, res) => {
+    try {
+      const products = await storage.getProducts();
+      let updated = 0;
+      
+      for (const product of products) {
+        const name = product.name.toLowerCase();
+        let brand = 'Другие';
+        
+        if (name.includes('helikon') || name.includes('helicon')) {
+          brand = 'Helikon-Tex';
+        } else if (name.includes('5.11')) {
+          brand = '5.11';
+        } else if (name.includes('mystery ranch') || (name.includes('mystery') && name.includes('ranch'))) {
+          brand = 'Mystery Ranch';
+        } else if (name.includes('eberlestock')) {
+          brand = 'Eberlestock';
+        }
+        
+        if (product.brand !== brand) {
+          await storage.updateProduct(product.id, { ...product, brand });
+          updated++;
+        }
+      }
+      
+      res.json({ success: true, updated, total: products.length });
+    } catch (error) {
+      console.error('Error auto-assigning brands:', error);
+      res.status(500).json({ error: 'Failed to auto-assign brands' });
     }
   });
 
