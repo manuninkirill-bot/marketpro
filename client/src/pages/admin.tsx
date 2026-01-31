@@ -626,16 +626,23 @@ function BannersManager() {
   );
 }
 
+interface NewVariant {
+  id: string;
+  color: string;
+  price: string;
+  sku: string;
+  images: (string | null)[];
+}
+
 function AddProduct({ onSuccess }: { onSuccess: () => void }) {
   const { toast } = useToast();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
-  const [color, setColor] = useState('');
-  const [price, setPrice] = useState('');
-  const [sku, setSku] = useState('');
-  const [imageUrls, setImageUrls] = useState<(string | null)[]>(Array(15).fill(null));
-  const [uploading, setUploading] = useState<number | null>(null);
+  const [variants, setVariants] = useState<NewVariant[]>([
+    { id: '1', color: '', price: '', sku: '', images: Array(10).fill(null) }
+  ]);
+  const [uploading, setUploading] = useState<{ variantId: string; index: number } | null>(null);
 
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
@@ -647,10 +654,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
       setName('');
       setDescription('');
       setCategory('');
-      setColor('');
-      setPrice('');
-      setSku('');
-      setImageUrls(Array(15).fill(null));
+      setVariants([{ id: '1', color: '', price: '', sku: '', images: Array(10).fill(null) }]);
       onSuccess();
     },
     onError: () => {
@@ -658,8 +662,22 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
     },
   });
 
-  const handleFileUpload = async (index: number, file: File) => {
-    setUploading(index);
+  const addVariant = () => {
+    const newId = String(Date.now());
+    setVariants([...variants, { id: newId, color: '', price: '', sku: '', images: Array(10).fill(null) }]);
+  };
+
+  const removeVariant = (variantId: string) => {
+    if (variants.length <= 1) return;
+    setVariants(variants.filter(v => v.id !== variantId));
+  };
+
+  const updateVariant = (variantId: string, field: keyof NewVariant, value: any) => {
+    setVariants(variants.map(v => v.id === variantId ? { ...v, [field]: value } : v));
+  };
+
+  const handleFileUpload = async (variantId: string, index: number, file: File) => {
+    setUploading({ variantId, index });
     const formData = new FormData();
     formData.append('image', file);
 
@@ -670,51 +688,51 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
       });
       if (res.ok) {
         const data = await res.json();
-        const newUrls = [...imageUrls];
-        newUrls[index] = data.url;
-        setImageUrls(newUrls);
-        toast({ title: 'Загружено', description: `Фото ${index + 1} добавлено` });
+        setVariants(variants.map(v => {
+          if (v.id !== variantId) return v;
+          const newImages = [...v.images];
+          newImages[index] = data.url;
+          return { ...v, images: newImages };
+        }));
+        toast({ title: 'Загружено' });
       } else {
-        toast({ title: 'Ошибка', description: 'Не удалось загрузить фото', variant: 'destructive' });
+        toast({ title: 'Ошибка', variant: 'destructive' });
       }
     } catch {
-      toast({ title: 'Ошибка', description: 'Не удалось загрузить фото', variant: 'destructive' });
+      toast({ title: 'Ошибка', variant: 'destructive' });
     } finally {
       setUploading(null);
     }
   };
 
-  const removeImage = (index: number) => {
-    const newUrls = [...imageUrls];
-    newUrls[index] = null;
-    setImageUrls(newUrls);
-  };
-
-  const moveImage = (index: number, direction: 'up' | 'down') => {
-    const newIndex = direction === 'up' ? index - 1 : index + 1;
-    if (newIndex < 0 || newIndex >= imageUrls.length) return;
-    const newUrls = [...imageUrls];
-    [newUrls[index], newUrls[newIndex]] = [newUrls[newIndex], newUrls[index]];
-    setImageUrls(newUrls);
+  const removeImage = (variantId: string, index: number) => {
+    setVariants(variants.map(v => {
+      if (v.id !== variantId) return v;
+      const newImages = [...v.images];
+      newImages[index] = null;
+      return { ...v, images: newImages };
+    }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !price || !sku) {
-      toast({ title: 'Ошибка', description: 'Заполните обязательные поля', variant: 'destructive' });
+    
+    const validVariants = variants.filter(v => v.sku && v.price);
+    if (!name || validVariants.length === 0) {
+      toast({ title: 'Ошибка', description: 'Заполните название и хотя бы один вариант с ценой и артикулом', variant: 'destructive' });
       return;
     }
-    const validImages = imageUrls.filter((url): url is string => url !== null);
+
     createMutation.mutate({
       name,
       description,
       category,
-      variants: [{
-        color,
-        price: Number(price),
-        sku,
-        images: validImages,
-      }],
+      variants: validVariants.map(v => ({
+        color: v.color,
+        price: Number(v.price),
+        sku: v.sku,
+        images: v.images.filter((url): url is string => url !== null),
+      })),
     });
   };
 
@@ -736,7 +754,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
           </div>
 
           <div>
-            <label className="text-sm font-medium">Категория *</label>
+            <label className="text-sm font-medium">Категория</label>
             <Select value={category} onValueChange={setCategory}>
               <SelectTrigger data-testid="select-new-category">
                 <SelectValue placeholder="Выберите категорию" />
@@ -754,120 +772,113 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
             <Textarea 
               value={description} 
               onChange={(e) => setDescription(e.target.value)}
-              rows={8}
-              className="resize-y min-h-[150px]"
+              rows={4}
+              className="resize-y"
               placeholder="Подробное описание товара..."
               data-testid="input-new-description"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-sm font-medium">Цвет</label>
-              <Input 
-                value={color} 
-                onChange={(e) => setColor(e.target.value)}
-                placeholder="Black"
-                data-testid="input-new-color"
-              />
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium">Варианты ({variants.length})</label>
+              <Button type="button" variant="outline" size="sm" onClick={addVariant}>
+                <Plus className="w-4 h-4 mr-1" />
+                Добавить вариант
+              </Button>
             </div>
-            <div>
-              <label className="text-sm font-medium">Цена *</label>
-              <Input 
-                type="number"
-                value={price} 
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="3000"
-                data-testid="input-new-price"
-              />
-            </div>
-          </div>
 
-          <div>
-            <label className="text-sm font-medium">Артикул (SKU) *</label>
-            <Input 
-              value={sku} 
-              onChange={(e) => setSku(e.target.value)}
-              placeholder="HT-BAG-001"
-              data-testid="input-new-sku"
-            />
-          </div>
-
-          <div>
-            <label className="text-sm font-medium block mb-2">
-              Фото ({imageUrls.filter(u => u !== null).length}/15) - можно менять порядок
-            </label>
-            
-            <div className="grid grid-cols-3 gap-2">
-              {imageUrls.map((url, index) => (
-                <div key={index} className="relative aspect-square border-2 border-dashed border-primary/30 rounded-lg overflow-hidden bg-muted/30">
-                  {url ? (
-                    <div className="relative w-full h-full group">
-                      <img 
-                        src={url} 
-                        alt="" 
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1">
-                        <div className="flex gap-1">
-                          <button
-                            type="button"
-                            onClick={() => moveImage(index, 'up')}
-                            disabled={index === 0 || !imageUrls[index - 1]}
-                            className="bg-white/90 text-black rounded p-1 disabled:opacity-30"
-                          >
-                            <ArrowUp className="w-3 h-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => moveImage(index, 'down')}
-                            disabled={index === imageUrls.length - 1 || !imageUrls[index + 1]}
-                            className="bg-white/90 text-black rounded p-1 disabled:opacity-30"
-                          >
-                            <ArrowDown className="w-3 h-3" />
-                          </button>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removeImage(index)}
-                          className="bg-destructive text-white rounded p-1"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </div>
-                      <span className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs text-center py-1">
-                        Фото {index + 1}
-                      </span>
-                    </div>
-                  ) : (
-                    <label className="w-full h-full flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 transition-colors">
-                      {uploading === index ? (
-                        <span className="text-xs text-muted-foreground">Загрузка...</span>
-                      ) : (
-                        <>
-                          <Upload className="w-6 h-6 text-muted-foreground mb-1" />
-                          <span className="text-xs text-muted-foreground">Фото {index + 1}</span>
-                        </>
-                      )}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        disabled={uploading !== null}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) handleFileUpload(index, file);
-                        }}
-                        data-testid={`input-photo-${index + 1}`}
-                      />
-                    </label>
+            {variants.map((variant, vIndex) => (
+              <div key={variant.id} className="border rounded-lg p-3 space-y-3 bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">Вариант {vIndex + 1}</span>
+                  {variants.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeVariant(variant.id)}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   )}
                 </div>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground mt-2">
-              Наведите на фото для изменения порядка или удаления. Максимум 15 фото.
-            </p>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="text-xs text-muted-foreground">Цвет</label>
+                    <Input
+                      value={variant.color}
+                      onChange={(e) => updateVariant(variant.id, 'color', e.target.value)}
+                      placeholder="Black"
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Цена *</label>
+                    <Input
+                      type="number"
+                      value={variant.price}
+                      onChange={(e) => updateVariant(variant.id, 'price', e.target.value)}
+                      placeholder="3000"
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Артикул *</label>
+                    <Input
+                      value={variant.sku}
+                      onChange={(e) => updateVariant(variant.id, 'sku', e.target.value)}
+                      placeholder="SKU-001"
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs text-muted-foreground block mb-2">
+                    Фото ({variant.images.filter(u => u !== null).length}/10)
+                  </label>
+                  <div className="grid grid-cols-5 gap-1">
+                    {variant.images.map((url, imgIndex) => (
+                      <div key={imgIndex} className="relative aspect-square border border-dashed border-primary/30 rounded overflow-hidden bg-muted/30">
+                        {url ? (
+                          <div className="relative w-full h-full group">
+                            <img src={url} alt="" className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => removeImage(variant.id, imgIndex)}
+                              className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                            >
+                              <Trash2 className="w-4 h-4 text-white" />
+                            </button>
+                          </div>
+                        ) : (
+                          <label className="w-full h-full flex items-center justify-center cursor-pointer hover:bg-muted/50 transition-colors">
+                            {uploading?.variantId === variant.id && uploading?.index === imgIndex ? (
+                              <span className="text-[10px] text-muted-foreground">...</span>
+                            ) : (
+                              <Upload className="w-4 h-4 text-muted-foreground" />
+                            )}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={uploading !== null}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleFileUpload(variant.id, imgIndex, file);
+                              }}
+                            />
+                          </label>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
 
           <Button type="submit" className="w-full" disabled={createMutation.isPending} data-testid="button-create-product">
