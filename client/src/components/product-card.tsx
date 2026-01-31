@@ -1,6 +1,10 @@
 import { Link } from 'wouter';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { ColorPicker } from '@/components/color-picker';
+import { useAdminAuth } from '@/lib/admin-auth';
+import { useMutation } from '@tanstack/react-query';
+import { apiRequest, queryClient } from '@/lib/queryClient';
 import type { Product, ProductVariant } from '@shared/schema';
 
 interface ProductCardProps {
@@ -96,6 +100,7 @@ function getColorHex(colorName: string): string {
 }
 
 export function ProductCard({ product, stockData }: ProductCardProps) {
+  const { isAdmin } = useAdminAuth();
   const variants = product.variants as ProductVariant[];
   const firstVariant = variants[0];
   const firstImage = firstVariant?.images[0];
@@ -106,6 +111,19 @@ export function ProductCard({ product, stockData }: ProductCardProps) {
     : null;
   const maxPrice = Math.max(...variants.map((v) => v.price));
   const variantLabel = `${variants.length} ${pluralize(variants.length, 'вариант', 'варианта', 'вариантов')}`;
+
+  const updateColorMutation = useMutation({
+    mutationFn: async ({ variantIndex, newColor }: { variantIndex: number; newColor: string }) => {
+      const updatedVariants = [...variants];
+      updatedVariants[variantIndex] = { ...updatedVariants[variantIndex], color: newColor };
+      return apiRequest('PATCH', `/api/admin/products/${product.id}`, {
+        variants: updatedVariants
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/products'] });
+    }
+  });
 
   return (
     <Link href={`/product/${product.id}`} data-testid={`link-product-${product.id}`}>
@@ -146,13 +164,28 @@ export function ProductCard({ product, stockData }: ProductCardProps) {
           </h3>
           <div className="flex items-center gap-1 mb-0.5 flex-wrap">
             {variants.slice(0, 6).map((v, i) => (
-              <div
-                key={i}
-                className="w-3 h-3 rounded-full border border-gray-300 flex-shrink-0"
-                style={{ background: getColorHex(v.color || '') }}
-                title={v.color || 'Стандартный'}
-                data-testid={`color-dot-${product.id}-${i}`}
-              />
+              isAdmin ? (
+                <div 
+                  key={i} 
+                  onClick={(e) => e.preventDefault()}
+                  data-testid={`color-edit-${product.id}-${i}`}
+                >
+                  <ColorPicker
+                    currentColor={v.color}
+                    currentHex={getColorHex(v.color || '')}
+                    size="sm"
+                    onSave={(newColor) => updateColorMutation.mutate({ variantIndex: i, newColor })}
+                  />
+                </div>
+              ) : (
+                <div
+                  key={i}
+                  className="w-3 h-3 rounded-full border border-gray-300 flex-shrink-0"
+                  style={{ background: getColorHex(v.color || '') }}
+                  title={v.color || 'Стандартный'}
+                  data-testid={`color-dot-${product.id}-${i}`}
+                />
+              )
             ))}
             {variants.length > 6 && (
               <span className="text-[8px] text-muted-foreground">+{variants.length - 6}</span>

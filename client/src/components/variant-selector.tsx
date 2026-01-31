@@ -1,7 +1,8 @@
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { ProductVariant } from '@shared/schema';
 import { hapticFeedback } from '@/lib/telegram';
+import { ColorPicker } from '@/components/color-picker';
+import { useAdminAuth } from '@/lib/admin-auth';
 
 function getColorHex(colorName: string | undefined): string {
   if (!colorName) return '#9ca3af';
@@ -87,10 +88,13 @@ interface VariantSelectorProps {
   variants: ProductVariant[];
   selectedVariant: ProductVariant | null;
   onSelect: (variant: ProductVariant) => void;
+  onColorChange?: (variantIndex: number, newColor: string) => void;
 }
 
-export function VariantSelector({ variants, selectedVariant, onSelect }: VariantSelectorProps) {
-  if (variants.length <= 1) return null;
+export function VariantSelector({ variants, selectedVariant, onSelect, onColorChange }: VariantSelectorProps) {
+  const { isAdmin } = useAdminAuth();
+  
+  if (variants.length <= 1 && !isAdmin) return null;
 
   const handleSelect = (variant: ProductVariant) => {
     hapticFeedback('selection');
@@ -102,26 +106,37 @@ export function VariantSelector({ variants, selectedVariant, onSelect }: Variant
       <span className="text-sm font-medium text-muted-foreground" data-testid="variant-selector-label">
         Варианты:
       </span>
-      <div className="flex flex-wrap gap-1" data-testid="variant-selector-options">
-        {variants.map((variant) => {
+      <div className="flex flex-wrap gap-1.5" data-testid="variant-selector-options">
+        {variants.map((variant, index) => {
           const colorValue = getColorHex(variant.color);
           return (
-            <button
-              key={variant.id}
-              className={`inline-flex items-center px-2 py-1 text-xs rounded border transition-colors ${
-                selectedVariant?.id === variant.id 
-                  ? 'bg-primary text-primary-foreground border-primary' 
-                  : 'bg-background border-border hover:bg-muted'
-              }`}
-              onClick={() => handleSelect(variant)}
-              data-testid={`button-variant-${variant.id}`}
-            >
-              <span
-                className="w-3 h-3 rounded-full mr-1.5 border border-gray-400 flex-shrink-0"
-                style={{ background: colorValue }}
-              />
-              {variant.color || 'Стандартный'}
-            </button>
+            <div key={variant.id} className="flex items-center gap-1">
+              {isAdmin && onColorChange && (
+                <ColorPicker
+                  currentColor={variant.color}
+                  currentHex={colorValue}
+                  size="sm"
+                  onSave={(newColor) => onColorChange(index, newColor)}
+                />
+              )}
+              <button
+                className={`inline-flex items-center px-2 py-1 text-xs rounded border transition-colors ${
+                  selectedVariant?.id === variant.id 
+                    ? 'bg-primary text-primary-foreground border-primary' 
+                    : 'bg-background border-border hover:bg-muted'
+                }`}
+                onClick={() => handleSelect(variant)}
+                data-testid={`button-variant-${variant.id}`}
+              >
+                {!isAdmin && (
+                  <span
+                    className="w-3 h-3 rounded-full mr-1.5 border border-gray-400 flex-shrink-0"
+                    style={{ background: colorValue }}
+                  />
+                )}
+                {variant.color || 'Стандартный'}
+              </button>
+            </div>
           );
         })}
       </div>

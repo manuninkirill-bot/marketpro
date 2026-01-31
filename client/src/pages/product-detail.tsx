@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useRoute, useLocation } from 'wouter';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { ShoppingCart, Package, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +10,7 @@ import { ProductDetailSkeleton } from '@/components/loading-skeleton';
 import { EmptyState } from '@/components/empty-state';
 import { useCart } from '@/lib/cart';
 import { hapticFeedback, showBackButton, hideBackButton } from '@/lib/telegram';
+import { apiRequest, queryClient } from '@/lib/queryClient';
 import type { Product, ProductVariant } from '@shared/schema';
 
 export default function ProductDetail() {
@@ -26,6 +27,24 @@ export default function ProductDetail() {
   const product = products?.find((p) => p.id === productId);
   const variants = (product?.variants || []) as ProductVariant[];
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(null);
+
+  const updateColorMutation = useMutation({
+    mutationFn: async ({ variantIndex, newColor }: { variantIndex: number; newColor: string }) => {
+      if (!product) return;
+      const updatedVariants = [...variants];
+      updatedVariants[variantIndex] = { ...updatedVariants[variantIndex], color: newColor };
+      return apiRequest('PATCH', `/api/admin/products/${product.id}`, {
+        variants: updatedVariants
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/products'] });
+    }
+  });
+
+  const handleColorChange = (variantIndex: number, newColor: string) => {
+    updateColorMutation.mutate({ variantIndex, newColor });
+  };
 
   useEffect(() => {
     if (variants.length > 0 && !selectedVariant) {
@@ -123,6 +142,7 @@ export default function ProductDetail() {
             variants={variants}
             selectedVariant={selectedVariant}
             onSelect={setSelectedVariant}
+            onColorChange={handleColorChange}
           />
 
           <div className="pt-4 border-t border-border">
