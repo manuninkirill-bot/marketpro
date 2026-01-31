@@ -180,7 +180,7 @@ export function ProductCard({ product, stockData }: ProductCardProps) {
               ) : (
                 <div
                   key={i}
-                  className="w-3 h-3 rounded-full border border-gray-300 flex-shrink-0"
+                  className="w-2.5 h-2.5 rounded-full border border-gray-300 flex-shrink-0"
                   style={{ background: getColorHex(v.color || '') }}
                   title={v.color || 'Стандартный'}
                   data-testid={`color-dot-${product.id}-${i}`}
