@@ -1676,26 +1676,33 @@ function SkuMappingManager() {
                   <tr>
                     <th className="text-left p-2 font-medium">SKU Ozon</th>
                     <th className="text-left p-2 font-medium">Артикул МойСклад</th>
+                    <th className="text-right p-2 font-medium">Остаток</th>
                     <th className="w-10"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {mappingEntries.map(([ozon, moy]) => (
-                    <tr key={ozon} className="border-t hover:bg-muted/50">
-                      <td className="p-2 font-mono text-xs">{ozon}</td>
-                      <td className="p-2 font-mono text-xs">{moy}</td>
-                      <td className="p-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => deleteMappingMutation.mutate(ozon)}
-                          className="h-6 w-6"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
+                  {mappingEntries.map(([ozon, moy]) => {
+                    const stockItem = moyskladSkus.find(item => item.sku === moy);
+                    return (
+                      <tr key={ozon} className="border-t hover:bg-muted/50">
+                        <td className="p-2 font-mono text-xs">{ozon}</td>
+                        <td className="p-2 font-mono text-xs">{moy}</td>
+                        <td className="p-2 text-right font-mono text-xs">
+                          {stockItem ? stockItem.stock : '-'}
+                        </td>
+                        <td className="p-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => deleteMappingMutation.mutate(ozon)}
+                            className="h-6 w-6"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
