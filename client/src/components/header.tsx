@@ -3,7 +3,7 @@ import { ShoppingCart, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCart } from '@/lib/cart';
-import logoImg from '@assets/Helicon_Tex_1769659245058.png';
+import logoImg from '@assets/logo.png';
 
 export function Header() {
   const [location] = useLocation();
@@ -19,8 +19,8 @@ export function Header() {
           <div className="flex items-center gap-2">
             <img 
               src={logoImg} 
-              alt="Helikon-Tex" 
-              className="h-10 w-auto object-contain"
+              alt="ПРО ЭКИП EDC" 
+              className="h-12 w-auto object-contain"
               data-testid="img-logo"
             />
           </div>
