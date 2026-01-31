@@ -193,7 +193,7 @@ export function ProductCard({ product, stockData }: ProductCardProps) {
           </div>
           <div className="flex items-center justify-between gap-1">
             <span
-              className="font-semibold text-xs text-foreground"
+              className="font-semibold text-sm text-foreground"
               data-testid={`text-price-${product.id}`}
             >
               {minPrice === maxPrice
