@@ -192,7 +192,7 @@ export default function Home() {
       ) : (
         <div className="grid grid-cols-3 gap-1">
           {filteredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard key={product.id} product={product} stockData={stockData} />
           ))}
         </div>
       )}

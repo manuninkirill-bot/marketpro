@@ -5,13 +5,18 @@ import type { Product, ProductVariant } from '@shared/schema';
 
 interface ProductCardProps {
   product: Product;
+  stockData?: Record<string, number>;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, stockData }: ProductCardProps) {
   const variants = product.variants as ProductVariant[];
   const firstVariant = variants[0];
   const firstImage = firstVariant?.images[0];
   const minPrice = Math.min(...variants.map((v) => v.price));
+  
+  const totalStock = stockData 
+    ? variants.reduce((sum, v) => sum + (stockData[v.sku] || 0), 0) 
+    : null;
   const maxPrice = Math.max(...variants.map((v) => v.price));
   const hasMultipleVariants = variants.length > 1;
 
@@ -54,14 +59,24 @@ export function ProductCard({ product }: ProductCardProps) {
           >
             {product.name}
           </h3>
-          <span
-            className="font-semibold text-xs text-foreground"
-            data-testid={`text-price-${product.id}`}
-          >
-            {minPrice === maxPrice
-              ? `${minPrice.toLocaleString('ru-RU')} ₽`
-              : `от ${minPrice.toLocaleString('ru-RU')} ₽`}
-          </span>
+          <div className="flex items-center justify-between gap-1">
+            <span
+              className="font-semibold text-xs text-foreground"
+              data-testid={`text-price-${product.id}`}
+            >
+              {minPrice === maxPrice
+                ? `${minPrice.toLocaleString('ru-RU')} ₽`
+                : `от ${minPrice.toLocaleString('ru-RU')} ₽`}
+            </span>
+            {totalStock !== null && (
+              <span 
+                className={`text-[10px] ${totalStock > 0 ? 'text-green-600' : 'text-red-500'}`}
+                data-testid={`text-stock-${product.id}`}
+              >
+                {totalStock > 0 ? `${totalStock} шт` : 'Нет'}
+              </span>
+            )}
+          </div>
         </div>
       </Card>
     </Link>
