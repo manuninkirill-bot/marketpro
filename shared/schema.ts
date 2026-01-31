@@ -15,11 +15,15 @@ export type ProductVariant = z.infer<typeof productVariantSchema>;
 export const insertProductVariantSchema = productVariantSchema.omit({ id: true });
 export type InsertProductVariant = z.infer<typeof insertProductVariantSchema>;
 
+export const brands = ['Helikon-Tex', '5.11', 'Mystery Ranch', 'Eberlestock', 'Другие'] as const;
+export type Brand = typeof brands[number];
+
 export const products = pgTable('products', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   description: text('description').notNull().default(''),
   category: text('category').default(''),
+  brand: text('brand').default('Другие'),
   variants: jsonb('variants').$type<ProductVariant[]>().notNull().default([]),
 });
 

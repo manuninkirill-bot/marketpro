@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { BannerCarousel } from '@/components/banner-carousel';
 import { Input } from '@/components/ui/input';
 import type { Product } from '@shared/schema';
+import { brands } from '@shared/schema';
 
 const categories = [
   { id: 'all', name: 'Все', icon: Package },
@@ -17,6 +18,8 @@ const categories = [
   { id: 'pouches', name: 'Подсумки', icon: Box },
   { id: 'accessories', name: 'Аксессуары', icon: Wrench },
 ];
+
+const brandFilters = ['Все бренды', ...brands] as const;
 
 function fuzzySearch(text: string, query: string): boolean {
   const normalizedText = text.toLowerCase().trim();
@@ -31,6 +34,7 @@ function fuzzySearch(text: string, query: string): boolean {
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedBrand, setSelectedBrand] = useState<string>('Все бренды');
   
   const { data: products, isLoading, error } = useQuery<Product[]>({
     queryKey: ['/api/products'],
@@ -49,9 +53,12 @@ export default function Home() {
                                categories.find(c => c.id === selectedCategory)?.name.toLowerCase() || ''
                              );
       
-      return matchesSearch && matchesCategory;
+      const matchesBrand = selectedBrand === 'Все бренды' || 
+                          product.brand === selectedBrand;
+      
+      return matchesSearch && matchesCategory && matchesBrand;
     });
-  }, [products, searchQuery, selectedCategory]);
+  }, [products, searchQuery, selectedCategory, selectedBrand]);
 
   if (isLoading) {
     return <ProductGridSkeleton count={6} />;
@@ -113,6 +120,26 @@ export default function Home() {
             >
               <Icon className="w-5 h-5" />
               <span className="text-[10px] font-medium whitespace-nowrap">{category.name}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex gap-1.5 overflow-x-auto pb-2 scrollbar-hide" data-testid="brand-bar">
+        {brandFilters.map((brand) => {
+          const isActive = selectedBrand === brand;
+          return (
+            <button
+              key={brand}
+              onClick={() => setSelectedBrand(brand)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
+                isActive 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'bg-muted/50 hover:bg-muted border border-border'
+              }`}
+              data-testid={`button-brand-${brand}`}
+            >
+              {brand}
             </button>
           );
         })}

@@ -11,6 +11,7 @@ import { useAdminAuth } from '@/lib/admin-auth';
 import { useToast } from '@/hooks/use-toast';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import type { Product, ProductVariant } from '@shared/schema';
+import { brands } from '@shared/schema';
 import banner1 from '@/assets/banner1.png';
 import banner2 from '@/assets/banner2.png';
 import banner3 from '@/assets/banner3.png';
@@ -259,6 +260,23 @@ function ProductsManager() {
                     <SelectContent>
                       {CATEGORIES.map((cat) => (
                         <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium block mb-1">Бренд</label>
+                  <Select 
+                    value={currentData.brand || 'Другие'} 
+                    onValueChange={(value) => updateField(product.id, 'brand', value)}
+                  >
+                    <SelectTrigger data-testid={`select-brand-${product.id}`}>
+                      <SelectValue placeholder="Выберите бренд" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {brands.map((br) => (
+                        <SelectItem key={br} value={br}>{br}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -655,6 +673,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
+  const [brand, setBrand] = useState('Другие');
   const [variants, setVariants] = useState<NewVariant[]>([
     { id: '1', color: '', price: '', sku: '', images: Array(10).fill(null) }
   ]);
@@ -670,6 +689,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
       setName('');
       setDescription('');
       setCategory('');
+      setBrand('Другие');
       setVariants([{ id: '1', color: '', price: '', sku: '', images: Array(10).fill(null) }]);
       onSuccess();
     },
@@ -743,6 +763,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
       name,
       description,
       category,
+      brand,
       variants: validVariants.map(v => ({
         color: v.color,
         price: Number(v.price),
@@ -778,6 +799,20 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
               <SelectContent>
                 {CATEGORIES.map((cat) => (
                   <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium">Бренд</label>
+            <Select value={brand} onValueChange={setBrand}>
+              <SelectTrigger data-testid="select-new-brand">
+                <SelectValue placeholder="Выберите бренд" />
+              </SelectTrigger>
+              <SelectContent>
+                {brands.map((br) => (
+                  <SelectItem key={br} value={br}>{br}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -918,9 +953,7 @@ function OzonManager() {
   const handleImport = async () => {
     setIsImporting(true);
     try {
-      const response = await apiRequest('/api/admin/ozon/import', {
-        method: 'POST',
-      });
+      const response = await apiRequest('POST', '/api/admin/ozon/import');
       const data = await response.json();
       
       if (data.success) {
