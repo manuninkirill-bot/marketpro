@@ -328,6 +328,43 @@ export async function registerRoutes(
     }
   });
 
+  // Company Info API
+  const companyInfoFile = path.join(process.cwd(), 'company-info.json');
+  
+  const loadCompanyInfo = (): string => {
+    try {
+      if (fs.existsSync(companyInfoFile)) {
+        const data = fs.readFileSync(companyInfoFile, 'utf-8');
+        const parsed = JSON.parse(data);
+        return parsed.info || '';
+      }
+    } catch {}
+    return '';
+  };
+
+  const saveCompanyInfo = (info: string) => {
+    fs.writeFileSync(companyInfoFile, JSON.stringify({ info }, null, 2));
+  };
+
+  app.get('/api/company-info', (req, res) => {
+    const info = loadCompanyInfo();
+    res.json({ info });
+  });
+
+  app.post('/api/admin/company-info', (req, res) => {
+    try {
+      const { info } = req.body;
+      if (typeof info !== 'string') {
+        return res.status(400).json({ error: 'Invalid info' });
+      }
+      saveCompanyInfo(info);
+      res.json({ success: true, info });
+    } catch (error) {
+      console.error('Error saving company info:', error);
+      res.status(500).json({ error: 'Failed to save company info' });
+    }
+  });
+
   // Banners API
   const bannersFile = path.join(process.cwd(), 'banners.json');
   
