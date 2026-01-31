@@ -188,6 +188,31 @@ function ProductsManager() {
     setEditData({ ...editData, [productId]: { ...product, variants } });
   };
 
+  const addVariantToProduct = (productId: string) => {
+    const product = editData[productId];
+    const variants = [...(product.variants as ProductVariant[])];
+    const newVariant: ProductVariant = {
+      id: `v${Date.now()}`,
+      sku: '',
+      price: 0,
+      color: '',
+      images: [],
+    };
+    variants.push(newVariant);
+    setEditData({ ...editData, [productId]: { ...product, variants } });
+  };
+
+  const removeVariantFromProduct = (productId: string, variantIndex: number) => {
+    const product = editData[productId];
+    const variants = [...(product.variants as ProductVariant[])];
+    if (variants.length <= 1) {
+      toast({ title: 'Ошибка', description: 'Нужен хотя бы один вариант', variant: 'destructive' });
+      return;
+    }
+    variants.splice(variantIndex, 1);
+    setEditData({ ...editData, [productId]: { ...product, variants } });
+  };
+
   const handleSave = (productId: string) => {
     const product = editData[productId];
     if (product) {
@@ -294,10 +319,36 @@ function ProductsManager() {
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium block mb-2">Варианты ({variants.length})</label>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-medium">Варианты ({variants.length})</label>
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => addVariantToProduct(product.id)}
+                    >
+                      <Plus className="w-4 h-4 mr-1" />
+                      Добавить вариант
+                    </Button>
+                  </div>
                   <div className="space-y-4">
                     {variants.map((variant, vIndex) => (
                       <div key={variant.id} className="border rounded-lg p-3 space-y-3 bg-muted/30">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm font-medium">Вариант {vIndex + 1}</span>
+                          {variants.length > 1 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 text-destructive hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => removeVariantFromProduct(product.id, vIndex)}
+                            >
+                              <Trash2 className="w-4 h-4 mr-1" />
+                              Удалить
+                            </Button>
+                          )}
+                        </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div>
                             <label className="text-xs text-muted-foreground">Цвет</label>
