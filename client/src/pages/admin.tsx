@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { LogOut, Package, Image, Plus, Trash2, Save, X, Upload, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown, Cloud, RefreshCw } from 'lucide-react';
+import { LogOut, Package, Image, Plus, Trash2, Save, X, Upload, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown, Cloud, RefreshCw, Database } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,7 @@ import banner3 from '@/assets/banner3.png';
 const CATEGORIES = ['Рюкзаки', 'Сумки', 'Ремни', 'Разгрузки', 'Подсумки', 'Аксессуары'] as const;
 const defaultBannerImages = [banner1, banner2, banner3];
 
-type AdminTab = 'products' | 'banners' | 'add-product' | 'ozon';
+type AdminTab = 'products' | 'banners' | 'add-product' | 'ozon' | 'moysklad';
 
 export default function Admin() {
   const { isAdmin, logout } = useAdminAuth();
@@ -84,10 +84,20 @@ export default function Admin() {
             <Cloud className="w-4 h-4 mr-2" />
             Ozon
           </Button>
+          <Button
+            variant={activeTab === 'moysklad' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setActiveTab('moysklad')}
+            data-testid="button-tab-moysklad"
+          >
+            <Database className="w-4 h-4 mr-2" />
+            МойСклад
+          </Button>
         </div>
 
         {activeTab === 'products' && <ProductsManager />}
         {activeTab === 'ozon' && <OzonManager />}
+        {activeTab === 'moysklad' && <MoySkladManager />}
         {activeTab === 'banners' && <BannersManager />}
         {activeTab === 'add-product' && <AddProduct onSuccess={() => setActiveTab('products')} />}
       </div>
@@ -937,6 +947,61 @@ function OzonManager() {
             >
               <RefreshCw className="w-4 h-4 mr-2" />
               Проверить
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function MoySkladManager() {
+  const { data: status, isLoading: statusLoading, refetch: refetchStatus } = useQuery<{ connected: boolean; message: string; orgName?: string }>({
+    queryKey: ['/api/admin/moysklad/status'],
+  });
+
+  return (
+    <Card data-testid="moysklad-manager">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Database className="w-5 h-5" />
+          Интеграция с МойСклад
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="p-4 bg-muted rounded-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-medium">Статус подключения</p>
+              <p className="text-sm text-muted-foreground">
+                {statusLoading ? 'Проверка...' : status?.message || 'Неизвестно'}
+              </p>
+            </div>
+            <div className={`w-3 h-3 rounded-full ${status?.connected ? 'bg-green-500' : 'bg-red-500'}`} />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            МойСклад используется для автоматического создания заказов при оформлении покупки.
+          </p>
+          <p className="text-sm">
+            При оформлении заказа в Telegram Mini App данные автоматически отправляются в МойСклад:
+          </p>
+          <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1">
+            <li>Создаётся контрагент (если новый клиент)</li>
+            <li>Создаётся заказ покупателя</li>
+            <li>Товары привязываются по артикулу (SKU)</li>
+          </ul>
+          
+          <div className="flex gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => refetchStatus()}
+              data-testid="button-moysklad-check"
+            >
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Проверить подключение
             </Button>
           </div>
         </div>

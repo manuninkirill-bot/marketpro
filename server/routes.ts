@@ -2,6 +2,7 @@ import type { Express } from 'express';
 import { createServer, type Server } from 'http';
 import { storage } from './storage';
 import { setupTelegramBot, handleTelegramUpdate } from './telegram-bot';
+import { checkMoySkladConnection, createCustomerOrder } from './moysklad';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -533,6 +534,38 @@ export async function registerRoutes(
       }
     } catch (error) {
       res.json({ connected: false, message: 'Ошибка подключения' });
+    }
+  });
+
+  // MoySklad CRM Integration
+  app.get('/api/admin/moysklad/status', async (req, res) => {
+    const status = await checkMoySkladConnection();
+    res.json(status);
+  });
+
+  // Create order in MoySklad
+  app.post('/api/orders', async (req, res) => {
+    try {
+      const { customer, items } = req.body;
+      
+      if (!customer?.name || !customer?.phone || !items?.length) {
+        return res.status(400).json({ error: 'Необходимо указать имя, телефон и товары' });
+      }
+
+      const result = await createCustomerOrder(customer, items);
+      
+      if (result.success) {
+        res.json({
+          success: true,
+          orderNumber: result.orderNumber,
+          message: `Заказ ${result.orderNumber} создан`
+        });
+      } else {
+        res.status(500).json({ success: false, error: result.error });
+      }
+    } catch (error) {
+      console.error('Error creating order:', error);
+      res.status(500).json({ error: 'Ошибка создания заказа' });
     }
   });
 
