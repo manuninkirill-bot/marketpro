@@ -1515,7 +1515,7 @@ function SkuMappingManager() {
     queryKey: ['/api/products'],
   });
 
-  const { data: stockData } = useQuery<{ success: boolean; items: Array<{ sku: string; name: string; stock: number }> }>({
+  const { data: stockData, isLoading: isLoadingStock } = useQuery<{ success: boolean; items: Array<{ sku: string; name: string; stock: number }> }>({
     queryKey: ['/api/admin/moysklad/stock'],
   });
 
@@ -1629,14 +1629,15 @@ function SkuMappingManager() {
               </select>
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">Артикул МойСклад</label>
+              <label className="text-xs text-muted-foreground">Артикул МойСклад ({moyskladSkus.length} шт.)</label>
               <select
                 value={newMoyskladSku}
                 onChange={(e) => setNewMoyskladSku(e.target.value)}
                 className="w-full h-9 px-3 border rounded-md text-sm bg-background"
                 data-testid="select-moysklad-sku"
+                disabled={isLoadingStock}
               >
-                <option value="">Выберите...</option>
+                <option value="">{isLoadingStock ? 'Загрузка...' : 'Выберите...'}</option>
                 {moyskladSkus.map(item => (
                   <option key={item.sku} value={item.sku}>
                     {item.sku} - {item.name?.slice(0, 30)}... ({item.stock})
