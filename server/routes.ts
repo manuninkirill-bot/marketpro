@@ -728,6 +728,22 @@ export async function registerRoutes(
     }
   });
 
+  // Public stock API for filtering products by availability
+  app.get('/api/stock', async (req, res) => {
+    try {
+      const stockItems = await getAllStockItems();
+      // Return just SKU and stock count for public use
+      const stockMap: Record<string, number> = {};
+      stockItems.forEach(item => {
+        stockMap[item.sku] = item.stock;
+      });
+      res.json(stockMap);
+    } catch (error) {
+      console.error('Error fetching public stock:', error);
+      res.json({});
+    }
+  });
+
   // Create order in MoySklad
   app.post('/api/orders', async (req, res) => {
     try {

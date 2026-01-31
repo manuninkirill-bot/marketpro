@@ -1,11 +1,13 @@
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Package, Search, Backpack, Briefcase, CircleDot, Shield, Box, Wrench } from 'lucide-react';
+import { Package, Search, Backpack, Briefcase, CircleDot, Shield, Box, Wrench, Eye, EyeOff } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import { ProductGridSkeleton } from '@/components/loading-skeleton';
 import { EmptyState } from '@/components/empty-state';
 import { BannerCarousel } from '@/components/banner-carousel';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { useAdminAuth } from '@/lib/admin-auth';
 import type { Product } from '@shared/schema';
 import { brands } from '@shared/schema';
 
@@ -35,9 +37,15 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedBrand, setSelectedBrand] = useState<string>('Все бренды');
+  const [showHidden, setShowHidden] = useState(false);
+  const { isSuperAdmin } = useAdminAuth();
   
   const { data: products, isLoading, error } = useQuery<Product[]>({
     queryKey: ['/api/products'],
+  });
+
+  const { data: stockData } = useQuery<Record<string, number>>({
+    queryKey: ['/api/stock'],
   });
 
   const filteredProducts = useMemo(() => {
@@ -56,9 +64,26 @@ export default function Home() {
       const matchesBrand = selectedBrand === 'Все бренды' || 
                           product.brand === selectedBrand;
       
-      return matchesSearch && matchesCategory && matchesBrand;
+      // Check if product has any variant in stock
+      const hasStock = stockData ? product.variants?.some(v => {
+        const stock = stockData[v.sku] || 0;
+        return stock > 0;
+      }) : true; // If no stock data, show all
+      
+      // Superadmin with showHidden can see all products
+      const matchesStock = showHidden || hasStock;
+      
+      return matchesSearch && matchesCategory && matchesBrand && matchesStock;
     });
-  }, [products, searchQuery, selectedCategory, selectedBrand]);
+  }, [products, searchQuery, selectedCategory, selectedBrand, stockData, showHidden]);
+
+  const hiddenCount = useMemo(() => {
+    if (!products || !stockData) return 0;
+    return products.filter(product => {
+      const hasStock = product.variants?.some(v => (stockData[v.sku] || 0) > 0);
+      return !hasStock;
+    }).length;
+  }, [products, stockData]);
 
   if (isLoading) {
     return <ProductGridSkeleton count={6} />;
@@ -92,15 +117,28 @@ export default function Home() {
     <div className="p-2 space-y-3" data-testid="catalog-page">
       <BannerCarousel />
       
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          placeholder="Поиск товаров..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-9"
-          data-testid="input-search"
-        />
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Поиск товаров..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9"
+            data-testid="input-search"
+          />
+        </div>
+        {isSuperAdmin && hiddenCount > 0 && (
+          <Button
+            variant={showHidden ? "default" : "outline"}
+            size="icon"
+            onClick={() => setShowHidden(!showHidden)}
+            title={showHidden ? "Скрыть товары без наличия" : `Показать скрытые (${hiddenCount})`}
+            data-testid="button-toggle-hidden"
+          >
+            {showHidden ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </Button>
+        )}
       </div>
       
       <div className="flex gap-1 overflow-x-auto pb-2 scrollbar-hide" data-testid="category-bar">
