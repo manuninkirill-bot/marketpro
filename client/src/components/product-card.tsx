@@ -8,6 +8,15 @@ interface ProductCardProps {
   stockData?: Record<string, number>;
 }
 
+function pluralize(n: number, one: string, few: string, many: string): string {
+  const abs = Math.abs(n) % 100;
+  if (abs >= 11 && abs <= 19) return many;
+  const last = abs % 10;
+  if (last === 1) return one;
+  if (last >= 2 && last <= 4) return few;
+  return many;
+}
+
 export function ProductCard({ product, stockData }: ProductCardProps) {
   const variants = product.variants as ProductVariant[];
   const firstVariant = variants[0];
@@ -18,7 +27,7 @@ export function ProductCard({ product, stockData }: ProductCardProps) {
     ? variants.reduce((sum, v) => sum + (stockData[v.sku] || 0), 0) 
     : null;
   const maxPrice = Math.max(...variants.map((v) => v.price));
-  const hasMultipleVariants = variants.length > 1;
+  const variantLabel = `${variants.length} ${pluralize(variants.length, 'вариант', 'варианта', 'вариантов')}`;
 
   return (
     <Link href={`/product/${product.id}`} data-testid={`link-product-${product.id}`}>
@@ -42,15 +51,13 @@ export function ProductCard({ product, stockData }: ProductCardProps) {
               </span>
             </div>
           )}
-          {hasMultipleVariants && (
-            <Badge
-              variant="default"
-              className="absolute top-1 right-1 text-[10px] px-1 py-0"
-              data-testid={`badge-variants-${product.id}`}
-            >
-              {variants.length} вариантов
-            </Badge>
-          )}
+          <Badge
+            variant="default"
+            className="absolute top-1 right-1 text-[10px] px-1 py-0"
+            data-testid={`badge-variants-${product.id}`}
+          >
+            {variantLabel}
+          </Badge>
         </div>
         <div className="p-1">
           <h3
