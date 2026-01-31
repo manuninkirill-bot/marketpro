@@ -205,6 +205,12 @@ function ProductsManager() {
         const currentData = editData[product.id] || product;
         const variants = currentData.variants as ProductVariant[];
 
+        const totalStock = variants.reduce((sum, v) => {
+          const stock = stockMap.get(v.sku) || 0;
+          return sum + stock;
+        }, 0);
+        const hasStockData = variants.some(v => stockMap.has(v.sku));
+
         return (
           <Card key={product.id} className="border-primary/30 overflow-hidden">
             <div 
@@ -213,7 +219,17 @@ function ProductsManager() {
             >
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{product.name}</p>
-                <p className="text-xs text-muted-foreground">{(product.variants as ProductVariant[]).length} вариантов</p>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span>{variants.length} вариантов</span>
+                  {hasStockData && (
+                    <span className={`font-medium ${
+                      totalStock <= 0 ? 'text-red-500' : 
+                      totalStock < 10 ? 'text-orange-500' : 'text-green-600'
+                    }`}>
+                      • Остаток: {totalStock} шт
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="flex items-center gap-1">
                 {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
