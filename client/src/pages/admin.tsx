@@ -1,7 +1,7 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { useLocation } from 'wouter';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { LogOut, Package, Image, Plus, Trash2, Save, X, Upload, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown, Cloud, RefreshCw, Database, Users } from 'lucide-react';
+import { LogOut, Package, Image, Plus, Trash2, Save, X, Upload, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown, Cloud, RefreshCw, Database, Users, Link2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,7 +19,7 @@ import banner3 from '@/assets/banner3.png';
 const CATEGORIES = ['Рюкзаки', 'Сумки', 'Ремни', 'Разгрузки', 'Подсумки', 'Аксессуары'] as const;
 const defaultBannerImages = [banner1, banner2, banner3];
 
-type AdminTab = 'products' | 'banners' | 'add-product' | 'ozon' | 'moysklad' | 'logo' | 'users';
+type AdminTab = 'products' | 'banners' | 'add-product' | 'ozon' | 'moysklad' | 'logo' | 'users' | 'sku-mapping';
 
 export default function Admin() {
   const { isAdmin, isSuperAdmin, currentUser, logout } = useAdminAuth();
@@ -114,6 +114,17 @@ export default function Admin() {
               Админы
             </Button>
           )}
+          {isSuperAdmin && (
+            <Button
+              variant={activeTab === 'sku-mapping' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setActiveTab('sku-mapping')}
+              data-testid="button-tab-sku-mapping"
+            >
+              <Link2 className="w-4 h-4 mr-2" />
+              SKU Связи
+            </Button>
+          )}
         </div>
 
         {activeTab === 'products' && <ProductsManager />}
@@ -122,6 +133,7 @@ export default function Admin() {
         {activeTab === 'banners' && <BannersManager />}
         {activeTab === 'logo' && <LogoManager />}
         {activeTab === 'users' && isSuperAdmin && <AdminUsersManager />}
+        {activeTab === 'sku-mapping' && isSuperAdmin && <SkuMappingManager />}
         {activeTab === 'add-product' && <AddProduct onSuccess={() => setActiveTab('products')} />}
       </div>
     </div>
@@ -1482,6 +1494,214 @@ function AdminUsersManager() {
                 {addUserMutation.isPending ? 'Добавление...' : 'Добавить админа'}
               </Button>
             </form>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SkuMappingManager() {
+  const { toast } = useToast();
+  const [newOzonSku, setNewOzonSku] = useState('');
+  const [newMoyskladSku, setNewMoyskladSku] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  const { data: mapping, refetch } = useQuery<Record<string, string>>({
+    queryKey: ['/api/admin/sku-mapping'],
+  });
+
+  const { data: products } = useQuery<Product[]>({
+    queryKey: ['/api/products'],
+  });
+
+  const { data: stockData } = useQuery<{ success: boolean; items: Array<{ sku: string; name: string; stock: number }> }>({
+    queryKey: ['/api/admin/moysklad/stock'],
+  });
+
+  const addMappingMutation = useMutation({
+    mutationFn: async ({ ozonSku, moyskladSku }: { ozonSku: string; moyskladSku: string }) => {
+      const response = await fetch('/api/admin/sku-mapping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ozonSku, moyskladSku }),
+      });
+      if (!response.ok) throw new Error('Failed to add mapping');
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: 'Связь добавлена' });
+      setNewOzonSku('');
+      setNewMoyskladSku('');
+      refetch();
+    },
+  });
+
+  const deleteMappingMutation = useMutation({
+    mutationFn: async (ozonSku: string) => {
+      const response = await fetch(`/api/admin/sku-mapping/${encodeURIComponent(ozonSku)}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete');
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: 'Связь удалена' });
+      refetch();
+    },
+  });
+
+  // Get all unique Ozon SKUs from products
+  const allOzonSkus = useMemo(() => {
+    if (!products) return [];
+    const skus = new Set<string>();
+    products.forEach(p => {
+      p.variants?.forEach(v => skus.add(v.sku));
+    });
+    return Array.from(skus);
+  }, [products]);
+
+  // Get MoySklad SKUs
+  const moyskladSkus = useMemo(() => {
+    return stockData?.items || [];
+  }, [stockData]);
+
+  const unmappedOzonSkus = useMemo(() => {
+    if (!mapping) return allOzonSkus;
+    return allOzonSkus.filter(sku => !mapping[sku]);
+  }, [allOzonSkus, mapping]);
+
+  const mappingEntries = useMemo(() => {
+    if (!mapping) return [];
+    return Object.entries(mapping).filter(([ozon, moy]) => 
+      searchQuery === '' || 
+      ozon.includes(searchQuery) || 
+      moy.includes(searchQuery)
+    );
+  }, [mapping, searchQuery]);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Link2 className="w-5 h-5" />
+          Связи SKU (Ozon → МойСклад)
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
+          <div>
+            <p className="text-sm font-medium">SKU в товарах (Ozon)</p>
+            <p className="text-2xl font-bold">{allOzonSkus.length}</p>
+          </div>
+          <div>
+            <p className="text-sm font-medium">Связано</p>
+            <p className="text-2xl font-bold text-green-600">{Object.keys(mapping || {}).length}</p>
+          </div>
+        </div>
+
+        {unmappedOzonSkus.length > 0 && (
+          <div className="p-4 border border-orange-200 bg-orange-50 rounded-lg">
+            <p className="text-sm font-medium text-orange-800 mb-2">
+              Не связано: {unmappedOzonSkus.length} артикулов
+            </p>
+            <p className="text-xs text-orange-600">
+              Товары с этими артикулами не будут отображаться покупателям
+            </p>
+          </div>
+        )}
+
+        <div className="space-y-3 p-4 border-2 border-dashed rounded-lg">
+          <p className="text-sm font-medium">Добавить связь</p>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="text-xs text-muted-foreground">SKU Ozon</label>
+              <select
+                value={newOzonSku}
+                onChange={(e) => setNewOzonSku(e.target.value)}
+                className="w-full h-9 px-3 border rounded-md text-sm bg-background"
+                data-testid="select-ozon-sku"
+              >
+                <option value="">Выберите...</option>
+                {unmappedOzonSkus.slice(0, 100).map(sku => (
+                  <option key={sku} value={sku}>{sku}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Артикул МойСклад</label>
+              <select
+                value={newMoyskladSku}
+                onChange={(e) => setNewMoyskladSku(e.target.value)}
+                className="w-full h-9 px-3 border rounded-md text-sm bg-background"
+                data-testid="select-moysklad-sku"
+              >
+                <option value="">Выберите...</option>
+                {moyskladSkus.map(item => (
+                  <option key={item.sku} value={item.sku}>
+                    {item.sku} - {item.name?.slice(0, 30)}... ({item.stock})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <Button
+            onClick={() => addMappingMutation.mutate({ ozonSku: newOzonSku, moyskladSku: newMoyskladSku })}
+            disabled={!newOzonSku || !newMoyskladSku || addMappingMutation.isPending}
+            className="w-full"
+            data-testid="button-add-mapping"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Добавить связь
+          </Button>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-sm font-medium">Текущие связи</p>
+            <Input
+              placeholder="Поиск..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-40 h-8"
+              data-testid="input-mapping-search"
+            />
+          </div>
+          
+          {mappingEntries.length > 0 ? (
+            <div className="max-h-64 overflow-y-auto border rounded-lg">
+              <table className="w-full text-sm">
+                <thead className="bg-muted sticky top-0">
+                  <tr>
+                    <th className="text-left p-2 font-medium">SKU Ozon</th>
+                    <th className="text-left p-2 font-medium">Артикул МойСклад</th>
+                    <th className="w-10"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mappingEntries.map(([ozon, moy]) => (
+                    <tr key={ozon} className="border-t hover:bg-muted/50">
+                      <td className="p-2 font-mono text-xs">{ozon}</td>
+                      <td className="p-2 font-mono text-xs">{moy}</td>
+                      <td className="p-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => deleteMappingMutation.mutate(ozon)}
+                          className="h-6 w-6"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              Нет связей
+            </p>
           )}
         </div>
       </CardContent>

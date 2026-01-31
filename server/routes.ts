@@ -728,15 +728,89 @@ export async function registerRoutes(
     }
   });
 
+  // SKU Mapping API - links Ozon SKUs to MoySklad article codes
+  const skuMappingFile = path.join(process.cwd(), 'sku-mapping.json');
+  
+  const loadSkuMapping = (): Record<string, string> => {
+    try {
+      if (fs.existsSync(skuMappingFile)) {
+        return JSON.parse(fs.readFileSync(skuMappingFile, 'utf-8'));
+      }
+    } catch {}
+    return {};
+  };
+
+  const saveSkuMapping = (mapping: Record<string, string>) => {
+    fs.writeFileSync(skuMappingFile, JSON.stringify(mapping, null, 2));
+  };
+
+  app.get('/api/admin/sku-mapping', (req, res) => {
+    res.json(loadSkuMapping());
+  });
+
+  app.post('/api/admin/sku-mapping', (req, res) => {
+    try {
+      const { ozonSku, moyskladSku } = req.body;
+      if (!ozonSku || !moyskladSku) {
+        return res.status(400).json({ error: 'Both SKUs required' });
+      }
+      const mapping = loadSkuMapping();
+      mapping[ozonSku] = moyskladSku;
+      saveSkuMapping(mapping);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to save mapping' });
+    }
+  });
+
+  app.delete('/api/admin/sku-mapping/:ozonSku', (req, res) => {
+    try {
+      const mapping = loadSkuMapping();
+      delete mapping[req.params.ozonSku];
+      saveSkuMapping(mapping);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete mapping' });
+    }
+  });
+
+  // Bulk update SKU mapping
+  app.post('/api/admin/sku-mapping/bulk', (req, res) => {
+    try {
+      const { mappings } = req.body;
+      if (!mappings || typeof mappings !== 'object') {
+        return res.status(400).json({ error: 'Invalid mappings' });
+      }
+      saveSkuMapping(mappings);
+      res.json({ success: true, count: Object.keys(mappings).length });
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to save mappings' });
+    }
+  });
+
   // Public stock API for filtering products by availability
   app.get('/api/stock', async (req, res) => {
     try {
       const stockItems = await getAllStockItems();
-      // Return just SKU and stock count for public use
-      const stockMap: Record<string, number> = {};
+      const skuMapping = loadSkuMapping();
+      
+      // Create stock map using MoySklad SKUs
+      const moyskladStockMap: Record<string, number> = {};
       stockItems.forEach(item => {
-        stockMap[item.sku] = item.stock;
+        moyskladStockMap[item.sku] = item.stock;
       });
+      
+      // Return stock mapped by Ozon SKU (via mapping) + original MoySklad SKUs
+      const stockMap: Record<string, number> = { ...moyskladStockMap };
+      
+      // Add mapped Ozon SKUs with their corresponding stock
+      Object.entries(skuMapping).forEach(([ozonSku, moyskladSku]) => {
+        const stock = moyskladStockMap[moyskladSku];
+        if (stock !== undefined) {
+          stockMap[ozonSku] = stock;
+        }
+      });
+      
       res.json(stockMap);
     } catch (error) {
       console.error('Error fetching public stock:', error);
