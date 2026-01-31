@@ -128,12 +128,10 @@ export function VariantSelector({ variants, selectedVariant, onSelect, onColorCh
                 onClick={() => handleSelect(variant)}
                 data-testid={`button-variant-${variant.id}`}
               >
-                {!isAdmin && (
-                  <span
-                    className="w-3 h-3 rounded-full mr-1.5 border border-gray-400 flex-shrink-0"
-                    style={{ background: colorValue }}
-                  />
-                )}
+                <span
+                  className="w-3 h-3 rounded-full mr-1.5 border border-gray-400 flex-shrink-0"
+                  style={{ background: colorValue }}
+                />
                 {variant.color || 'Стандартный'}
               </button>
             </div>
