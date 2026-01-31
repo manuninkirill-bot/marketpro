@@ -111,14 +111,6 @@ export function VariantSelector({ variants, selectedVariant, onSelect, onColorCh
           const colorValue = getColorHex(variant.color);
           return (
             <div key={variant.id} className="flex items-center gap-1">
-              {isAdmin && onColorChange && (
-                <ColorPicker
-                  currentColor={variant.color}
-                  currentHex={colorValue}
-                  size="sm"
-                  onSave={(newColor) => onColorChange(index, newColor)}
-                />
-              )}
               <button
                 className={`inline-flex items-center px-2 py-1 text-xs rounded border transition-colors ${
                   selectedVariant?.id === variant.id 
@@ -128,11 +120,22 @@ export function VariantSelector({ variants, selectedVariant, onSelect, onColorCh
                 onClick={() => handleSelect(variant)}
                 data-testid={`button-variant-${variant.id}`}
               >
-                <span
-                  className="w-3 h-3 rounded-full mr-1.5 border border-gray-400 flex-shrink-0"
-                  style={{ background: colorValue }}
-                />
-                {variant.color || 'Стандартный'}
+                {isAdmin && onColorChange ? (
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <ColorPicker
+                      currentColor={variant.color}
+                      currentHex={colorValue}
+                      size="sm"
+                      onSave={(newColor) => onColorChange(index, newColor)}
+                    />
+                  </div>
+                ) : (
+                  <span
+                    className="w-3 h-3 rounded-full mr-1.5 border border-gray-400 flex-shrink-0"
+                    style={{ background: colorValue }}
+                  />
+                )}
+                <span className="ml-1">{variant.color || 'Стандартный'}</span>
               </button>
             </div>
           );
