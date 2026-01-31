@@ -110,8 +110,16 @@ function ProductsManager() {
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
   });
+  const { data: stockData } = useQuery<{ success: boolean; items: Array<{ sku: string; stock: number }> }>({
+    queryKey: ['/api/admin/moysklad/stock'],
+  });
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editData, setEditData] = useState<{ [key: string]: Product }>({});
+
+  const stockMap = new Map<string, number>();
+  stockData?.items?.forEach(item => {
+    stockMap.set(item.sku, item.stock);
+  });
 
   const updateMutation = useMutation({
     mutationFn: async (product: Product) => {
@@ -284,6 +292,19 @@ function ProductsManager() {
                             onChange={(e) => updateVariantField(product.id, vIndex, 'sku', e.target.value)}
                             className="mt-1"
                           />
+                          {stockMap.has(variant.sku) && (
+                            <div className={`mt-1 text-xs font-medium ${
+                              (stockMap.get(variant.sku) || 0) <= 0 ? 'text-red-500' : 
+                              (stockMap.get(variant.sku) || 0) < 5 ? 'text-orange-500' : 'text-green-600'
+                            }`}>
+                              Остаток: {stockMap.get(variant.sku)} шт
+                            </div>
+                          )}
+                          {!stockMap.has(variant.sku) && variant.sku && (
+                            <div className="mt-1 text-xs text-muted-foreground">
+                              Остаток: нет данных
+                            </div>
+                          )}
                         </div>
 
                         <div>
