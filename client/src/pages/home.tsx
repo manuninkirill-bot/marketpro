@@ -15,7 +15,6 @@ const categories = [
   { id: 'all', name: 'Все', icon: Package },
   { id: 'backpacks', name: 'Рюкзаки', icon: Backpack },
   { id: 'bags', name: 'Сумки', icon: Briefcase },
-  { id: 'belts', name: 'Ремни', icon: CircleDot },
   { id: 'vests', name: 'Разгрузки', icon: Shield },
   { id: 'pouches', name: 'Подсумки', icon: Box },
   { id: 'accessories', name: 'Аксессуары', icon: Wrench },

@@ -62,7 +62,7 @@ const FALLBACK_PRODUCTS: Product[] = [
     id: "remen-helikon-inner-belt",
     name: "Ремень тактический внутренний Helikon Inner Belt S M Black",
     description: "Внутренний ремень Helikon-Tex Inner Belt S/M Black. Предназначен для использования совместно с внешними тактическими ремнями.",
-    category: "Ремни",
+    category: "Аксессуары",
     variants: [
       { id: "1998183209", sku: "1998183209", price: 2500, color: "Black", images: [] }
     ]

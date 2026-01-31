@@ -863,9 +863,9 @@ function mapCategoryByName(name: string): string {
     return 'Рюкзаки';
   }
   
-  // Ремни
+  // Ремни -> Аксессуары
   if (lowerName.includes('ремень') || lowerName.includes('belt')) {
-    return 'Ремни';
+    return 'Аксессуары';
   }
   
   // Разгрузки (plate carriers, vests)
@@ -952,7 +952,7 @@ function mapOzonCategory(categoryId: number | undefined): string {
   const categoryMap: Record<number, string> = {
     17027492: 'Рюкзаки',
     17027493: 'Сумки',
-    17027494: 'Ремни',
+    17027494: 'Аксессуары',
     17027495: 'Разгрузки',
     17027496: 'Подсумки',
     17027497: 'Аксессуары',

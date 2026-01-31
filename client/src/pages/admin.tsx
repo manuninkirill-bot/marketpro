@@ -16,7 +16,7 @@ import banner1 from '@/assets/banner1.png';
 import banner2 from '@/assets/banner2.png';
 import banner3 from '@/assets/banner3.png';
 
-const CATEGORIES = ['Рюкзаки', 'Сумки', 'Ремни', 'Разгрузки', 'Подсумки', 'Аксессуары'] as const;
+const CATEGORIES = ['Рюкзаки', 'Сумки', 'Разгрузки', 'Подсумки', 'Аксессуары'] as const;
 const defaultBannerImages = [banner1, banner2, banner3];
 
 type AdminTab = 'products' | 'banners' | 'add-product' | 'ozon' | 'moysklad' | 'logo' | 'users' | 'sku-mapping';
