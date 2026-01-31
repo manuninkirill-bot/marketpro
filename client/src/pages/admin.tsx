@@ -335,35 +335,35 @@ function ProductsManager() {
                                   alt="" 
                                   className="w-full h-full object-cover"
                                 />
-                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1">
-                                  <div className="flex gap-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => moveImage(product.id, vIndex, imgIndex, 'up')}
-                                      disabled={imgIndex === 0}
-                                      className="bg-white/90 text-black rounded p-1 disabled:opacity-30"
-                                    >
-                                      <ArrowUp className="w-3 h-3" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => moveImage(product.id, vIndex, imgIndex, 'down')}
-                                      disabled={imgIndex === (variant.images?.length || 0) - 1}
-                                      className="bg-white/90 text-black rounded p-1 disabled:opacity-30"
-                                    >
-                                      <ArrowDown className="w-3 h-3" />
-                                    </button>
-                                  </div>
+                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity">
                                   <button
                                     type="button"
                                     onClick={() => {
                                       const newImages = variant.images?.filter((_, i) => i !== imgIndex) || [];
                                       updateVariantImages(product.id, vIndex, newImages);
                                     }}
-                                    className="bg-destructive text-white rounded p-1"
+                                    className="absolute top-1 right-1 bg-destructive text-white rounded-full p-1.5 hover:bg-destructive/80"
                                   >
                                     <Trash2 className="w-3 h-3" />
                                   </button>
+                                  <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => moveImage(product.id, vIndex, imgIndex, 'up')}
+                                      disabled={imgIndex === 0}
+                                      className="bg-white/90 text-black rounded p-1.5 disabled:opacity-30"
+                                    >
+                                      <ArrowUp className="w-4 h-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => moveImage(product.id, vIndex, imgIndex, 'down')}
+                                      disabled={imgIndex === (variant.images?.length || 0) - 1}
+                                      className="bg-white/90 text-black rounded p-1.5 disabled:opacity-30"
+                                    >
+                                      <ArrowDown className="w-4 h-4" />
+                                    </button>
+                                  </div>
                                 </div>
                                 <span className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-xs text-center py-0.5">
                                   {imgIndex + 1}
