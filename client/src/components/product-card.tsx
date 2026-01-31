@@ -155,7 +155,7 @@ export function ProductCard({ product, stockData }: ProductCardProps) {
             {variantLabel}
           </Badge>
         </div>
-        <div className="p-1">
+        <div className="p-1 flex flex-col h-[72px]">
           <h3
             className="font-medium text-[10px] line-clamp-2 leading-tight mb-0.5"
             data-testid={`text-product-name-${product.id}`}
@@ -191,7 +191,7 @@ export function ProductCard({ product, stockData }: ProductCardProps) {
               <span className="text-[8px] text-muted-foreground">+{variants.length - 5}</span>
             )}
           </div>
-          <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center justify-between gap-1 mt-auto">
             <span
               className="font-semibold text-sm text-foreground"
               data-testid={`text-price-${product.id}`}
