@@ -14,13 +14,13 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
-      <div className="flex items-center justify-between gap-4 px-4 h-28">
+      <div className="flex items-center justify-between gap-4 px-4 h-20">
         <Link href="/" data-testid="link-home">
           <div className="flex items-center gap-2">
             <img 
               src={logoImg} 
               alt="ПРО ЭКИП EDC" 
-              className="h-24 w-auto object-contain"
+              className="h-[68px] w-auto object-contain"
               data-testid="img-logo"
             />
           </div>
