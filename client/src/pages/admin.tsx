@@ -955,10 +955,29 @@ function OzonManager() {
   );
 }
 
+interface StockItem {
+  sku: string;
+  name: string;
+  stock: number;
+}
+
 function MoySkladManager() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showStock, setShowStock] = useState(false);
+  
   const { data: status, isLoading: statusLoading, refetch: refetchStatus } = useQuery<{ connected: boolean; message: string; orgName?: string }>({
     queryKey: ['/api/admin/moysklad/status'],
   });
+
+  const { data: stockData, isLoading: stockLoading, refetch: refetchStock } = useQuery<{ success: boolean; items: StockItem[]; count: number }>({
+    queryKey: ['/api/admin/moysklad/stock'],
+    enabled: showStock,
+  });
+
+  const filteredStock = stockData?.items?.filter(item => 
+    item.sku.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.name.toLowerCase().includes(searchQuery.toLowerCase())
+  ) || [];
 
   return (
     <Card data-testid="moysklad-manager">
@@ -981,30 +1000,81 @@ function MoySkladManager() {
           </div>
         </div>
 
-        <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">
-            МойСклад используется для автоматического создания заказов при оформлении покупки.
-          </p>
-          <p className="text-sm">
-            При оформлении заказа в Telegram Mini App данные автоматически отправляются в МойСклад:
-          </p>
-          <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1">
-            <li>Создаётся контрагент (если новый клиент)</li>
-            <li>Создаётся заказ покупателя</li>
-            <li>Товары привязываются по артикулу (SKU)</li>
-          </ul>
-          
-          <div className="flex gap-2 pt-2">
-            <Button
-              variant="outline"
-              onClick={() => refetchStatus()}
-              data-testid="button-moysklad-check"
-            >
-              <RefreshCw className="w-4 h-4 mr-2" />
-              Проверить подключение
-            </Button>
-          </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => refetchStatus()}
+            data-testid="button-moysklad-check"
+          >
+            <RefreshCw className="w-4 h-4 mr-2" />
+            Проверить
+          </Button>
+          <Button
+            variant={showStock ? 'default' : 'outline'}
+            onClick={() => {
+              setShowStock(true);
+              refetchStock();
+            }}
+            disabled={!status?.connected}
+            data-testid="button-moysklad-stock"
+          >
+            <Package className="w-4 h-4 mr-2" />
+            {stockLoading ? 'Загрузка...' : 'Остатки'}
+          </Button>
         </div>
+
+        {showStock && stockData && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="font-medium">Остатки товаров ({stockData.count})</p>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => refetchStock()}
+                data-testid="button-refresh-stock"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </Button>
+            </div>
+            
+            <Input
+              placeholder="Поиск по артикулу или названию..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              data-testid="input-stock-search"
+            />
+
+            <div className="max-h-96 overflow-y-auto border rounded-lg">
+              <table className="w-full text-sm">
+                <thead className="bg-muted sticky top-0">
+                  <tr>
+                    <th className="text-left p-2 font-medium">Артикул</th>
+                    <th className="text-left p-2 font-medium">Название</th>
+                    <th className="text-right p-2 font-medium">Остаток</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredStock.map((item, index) => (
+                    <tr key={index} className="border-t hover:bg-muted/50">
+                      <td className="p-2 font-mono text-xs">{item.sku}</td>
+                      <td className="p-2 truncate max-w-[200px]" title={item.name}>{item.name}</td>
+                      <td className={`p-2 text-right font-medium ${item.stock <= 0 ? 'text-red-500' : item.stock < 5 ? 'text-orange-500' : 'text-green-600'}`}>
+                        {item.stock}
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredStock.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="p-4 text-center text-muted-foreground">
+                        {stockLoading ? 'Загрузка остатков...' : 'Нет данных'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

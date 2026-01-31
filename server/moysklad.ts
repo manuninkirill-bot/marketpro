@@ -294,3 +294,110 @@ export async function getMoySkladProducts(): Promise<MoySkladProduct[]> {
     return [];
   }
 }
+
+export interface StockItem {
+  sku: string;
+  name: string;
+  stock: number;
+}
+
+export async function getStockBySku(): Promise<Map<string, number>> {
+  const token = process.env.MOYSKLAD_TOKEN;
+  if (!token) return new Map();
+
+  const stockMap = new Map<string, number>();
+
+  try {
+    let offset = 0;
+    const limit = 1000;
+
+    while (true) {
+      const response = await fetch(
+        `${MOYSKLAD_API}/report/stock/all?limit=${limit}&offset=${offset}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (!response.ok) {
+        console.error('Stock API error:', response.status);
+        break;
+      }
+
+      const data = await response.json() as any;
+      const rows = data.rows || [];
+
+      for (const row of rows) {
+        const article = row.article || row.code || '';
+        if (article) {
+          const currentStock = stockMap.get(article) || 0;
+          stockMap.set(article, currentStock + (row.stock || 0));
+        }
+      }
+
+      if (rows.length < limit) break;
+      offset += limit;
+    }
+
+    console.log(`Fetched stock for ${stockMap.size} SKUs from MoySklad`);
+    return stockMap;
+  } catch (error) {
+    console.error('Error fetching stock:', error);
+    return new Map();
+  }
+}
+
+export async function getAllStockItems(): Promise<StockItem[]> {
+  const token = process.env.MOYSKLAD_TOKEN;
+  if (!token) return [];
+
+  const items: StockItem[] = [];
+
+  try {
+    let offset = 0;
+    const limit = 1000;
+
+    while (true) {
+      const response = await fetch(
+        `${MOYSKLAD_API}/report/stock/all?limit=${limit}&offset=${offset}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (!response.ok) {
+        console.error('Stock API error:', response.status);
+        break;
+      }
+
+      const data = await response.json() as any;
+      const rows = data.rows || [];
+
+      for (const row of rows) {
+        const article = row.article || row.code || '';
+        if (article) {
+          items.push({
+            sku: article,
+            name: row.name || '',
+            stock: row.stock || 0,
+          });
+        }
+      }
+
+      if (rows.length < limit) break;
+      offset += limit;
+    }
+
+    console.log(`Fetched ${items.length} stock items from MoySklad`);
+    return items;
+  } catch (error) {
+    console.error('Error fetching stock items:', error);
+    return [];
+  }
+}

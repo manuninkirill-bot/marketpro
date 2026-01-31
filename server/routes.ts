@@ -2,7 +2,7 @@ import type { Express } from 'express';
 import { createServer, type Server } from 'http';
 import { storage } from './storage';
 import { setupTelegramBot, handleTelegramUpdate } from './telegram-bot';
-import { checkMoySkladConnection, createCustomerOrder } from './moysklad';
+import { checkMoySkladConnection, createCustomerOrder, getAllStockItems } from './moysklad';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -541,6 +541,17 @@ export async function registerRoutes(
   app.get('/api/admin/moysklad/status', async (req, res) => {
     const status = await checkMoySkladConnection();
     res.json(status);
+  });
+
+  // Get stock from MoySklad
+  app.get('/api/admin/moysklad/stock', async (req, res) => {
+    try {
+      const stockItems = await getAllStockItems();
+      res.json({ success: true, items: stockItems, count: stockItems.length });
+    } catch (error) {
+      console.error('Error fetching stock:', error);
+      res.status(500).json({ error: 'Failed to fetch stock' });
+    }
   });
 
   // Create order in MoySklad
