@@ -844,6 +844,71 @@ export async function registerRoutes(
     }
   });
 
+  // Send order to Telegram
+  app.post('/api/orders/telegram', async (req, res) => {
+    try {
+      const { customer, items, total } = req.body;
+      
+      if (!customer || !items || !total) {
+        return res.status(400).json({ error: 'Missing order data' });
+      }
+
+      const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+      const MANAGER_CHAT_ID = process.env.MANAGER_TELEGRAM_CHAT_ID || ''; // Chat ID менеджера @jorriko
+      
+      if (!TELEGRAM_BOT_TOKEN) {
+        console.error('TELEGRAM_BOT_TOKEN not configured');
+        return res.status(500).json({ error: 'Telegram not configured' });
+      }
+      
+      if (!MANAGER_CHAT_ID) {
+        console.error('MANAGER_TELEGRAM_CHAT_ID not configured');
+        return res.status(500).json({ error: 'Manager chat ID not configured' });
+      }
+
+      let message = `🛒 *НОВЫЙ ЗАКАЗ*\n\n`;
+      message += `📦 *Данные для СДЭК:*\n`;
+      message += `ФИО: ${customer.fullName}\n`;
+      message += `Телефон: ${customer.phone}\n`;
+      message += `Город: ${customer.city}\n`;
+      message += `Пункт СДЭК: ${customer.cdekPoint}\n\n`;
+      message += `📋 *Товары:*\n`;
+      
+      for (const item of items) {
+        message += `• ${item.name}\n`;
+        message += `  Вариант: ${item.variant}\n`;
+        message += `  SKU: ${item.sku}\n`;
+        message += `  Кол-во: ${item.quantity} × ${item.price.toLocaleString('ru-RU')} ₽ = ${item.total.toLocaleString('ru-RU')} ₽\n`;
+      }
+      
+      message += `\n💰 *Итого: ${total.toLocaleString('ru-RU')} ₽*`;
+
+      const telegramUrl = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+      
+      const response = await fetch(telegramUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: MANAGER_CHAT_ID,
+          text: message,
+          parse_mode: 'Markdown'
+        })
+      });
+
+      const result = await response.json();
+      
+      if (result.ok) {
+        res.json({ success: true, message: 'Order sent to Telegram' });
+      } else {
+        console.error('Telegram API error:', result);
+        res.status(500).json({ error: 'Failed to send to Telegram', details: result.description });
+      }
+    } catch (error) {
+      console.error('Error sending order to Telegram:', error);
+      res.status(500).json({ error: 'Failed to send order' });
+    }
+  });
+
   return httpServer;
 }
 
