@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useLocation } from 'wouter';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { LogOut, Package, Image, Plus, Trash2, Save, X, Upload, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown, Cloud, RefreshCw, Database } from 'lucide-react';
+import { LogOut, Package, Image, Plus, Trash2, Save, X, Upload, ChevronDown, ChevronUp, GripVertical, ArrowUp, ArrowDown, Cloud, RefreshCw, Database, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -19,10 +19,10 @@ import banner3 from '@/assets/banner3.png';
 const CATEGORIES = ['Рюкзаки', 'Сумки', 'Ремни', 'Разгрузки', 'Подсумки', 'Аксессуары'] as const;
 const defaultBannerImages = [banner1, banner2, banner3];
 
-type AdminTab = 'products' | 'banners' | 'add-product' | 'ozon' | 'moysklad' | 'logo';
+type AdminTab = 'products' | 'banners' | 'add-product' | 'ozon' | 'moysklad' | 'logo' | 'users';
 
 export default function Admin() {
-  const { isAdmin, logout } = useAdminAuth();
+  const { isAdmin, isSuperAdmin, currentUser, logout } = useAdminAuth();
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<AdminTab>('products');
@@ -103,6 +103,17 @@ export default function Admin() {
             <Image className="w-4 h-4 mr-2" />
             Лого
           </Button>
+          {isSuperAdmin && (
+            <Button
+              variant={activeTab === 'users' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setActiveTab('users')}
+              data-testid="button-tab-users"
+            >
+              <Users className="w-4 h-4 mr-2" />
+              Админы
+            </Button>
+          )}
         </div>
 
         {activeTab === 'products' && <ProductsManager />}
@@ -110,6 +121,7 @@ export default function Admin() {
         {activeTab === 'moysklad' && <MoySkladManager />}
         {activeTab === 'banners' && <BannersManager />}
         {activeTab === 'logo' && <LogoManager />}
+        {activeTab === 'users' && isSuperAdmin && <AdminUsersManager />}
         {activeTab === 'add-product' && <AddProduct onSuccess={() => setActiveTab('products')} />}
       </div>
     </div>
@@ -1339,6 +1351,139 @@ function LogoManager() {
         <p className="text-xs text-muted-foreground">
           Рекомендуемый размер: 200x80 пикселей. Поддерживаются PNG, JPG, SVG.
         </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AdminUsersManager() {
+  const { toast } = useToast();
+  const [newUsername, setNewUsername] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  
+  const { data: users, refetch } = useQuery<Array<{ username: string }>>({
+    queryKey: ['/api/admin/users'],
+  });
+
+  const addUserMutation = useMutation({
+    mutationFn: async ({ username, password }: { username: string; password: string }) => {
+      const response = await fetch('/api/admin/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to add user');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: 'Админ добавлен' });
+      setNewUsername('');
+      setNewPassword('');
+      refetch();
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Ошибка', description: error.message, variant: 'destructive' });
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: async (username: string) => {
+      const response = await fetch(`/api/admin/users/${encodeURIComponent(username)}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) throw new Error('Failed to delete user');
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({ title: 'Админ удалён' });
+      refetch();
+    },
+    onError: () => {
+      toast({ title: 'Ошибка удаления', variant: 'destructive' });
+    },
+  });
+
+  const handleAddUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newUsername && newPassword) {
+      addUserMutation.mutate({ username: newUsername, password: newPassword });
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Users className="w-5 h-5" />
+          Управление админами
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="p-4 bg-muted rounded-lg">
+          <p className="text-sm font-medium mb-2">Главный админ</p>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-sm bg-background px-2 py-1 rounded">superadmin</span>
+            <span className="text-xs text-muted-foreground">(нельзя удалить)</span>
+          </div>
+        </div>
+
+        <div>
+          <p className="text-sm font-medium mb-3">Под-админы ({users?.length || 0}/5)</p>
+          
+          {users && users.length > 0 ? (
+            <div className="space-y-2 mb-4">
+              {users.map((user) => (
+                <div key={user.username} className="flex items-center justify-between p-3 border rounded-lg">
+                  <span className="font-mono text-sm">{user.username}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => deleteUserMutation.mutate(user.username)}
+                    disabled={deleteUserMutation.isPending}
+                    data-testid={`button-delete-user-${user.username}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground mb-4">Нет под-админов</p>
+          )}
+
+          {(!users || users.length < 5) && (
+            <form onSubmit={handleAddUser} className="space-y-3 p-4 border-2 border-dashed rounded-lg">
+              <p className="text-sm font-medium">Добавить нового админа</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  placeholder="Логин"
+                  value={newUsername}
+                  onChange={(e) => setNewUsername(e.target.value)}
+                  data-testid="input-new-admin-username"
+                />
+                <Input
+                  type="password"
+                  placeholder="Пароль"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  data-testid="input-new-admin-password"
+                />
+              </div>
+              <Button
+                type="submit"
+                disabled={!newUsername || !newPassword || addUserMutation.isPending}
+                className="w-full"
+                data-testid="button-add-admin"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                {addUserMutation.isPending ? 'Добавление...' : 'Добавить админа'}
+              </Button>
+            </form>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

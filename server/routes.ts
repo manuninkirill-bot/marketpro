@@ -90,6 +90,97 @@ export async function registerRoutes(
     }
   });
 
+  // Admin authentication and user management
+  const adminsFile = path.join(process.cwd(), 'admins.json');
+  
+  interface AdminUser {
+    username: string;
+    password: string;
+    isSuperAdmin: boolean;
+  }
+
+  const SUPER_ADMIN: AdminUser = {
+    username: 'superadmin',
+    password: 'A12345',
+    isSuperAdmin: true
+  };
+
+  const loadAdmins = (): AdminUser[] => {
+    try {
+      if (fs.existsSync(adminsFile)) {
+        const data = fs.readFileSync(adminsFile, 'utf-8');
+        return JSON.parse(data);
+      }
+    } catch {}
+    return [];
+  };
+
+  const saveAdmins = (admins: AdminUser[]) => {
+    fs.writeFileSync(adminsFile, JSON.stringify(admins, null, 2));
+  };
+
+  app.post('/api/admin/auth', (req, res) => {
+    const { username, password } = req.body;
+    
+    if (username === SUPER_ADMIN.username && password === SUPER_ADMIN.password) {
+      return res.json({ success: true, isSuperAdmin: true });
+    }
+    
+    const admins = loadAdmins();
+    const admin = admins.find(a => a.username === username && a.password === password);
+    
+    if (admin) {
+      return res.json({ success: true, isSuperAdmin: false });
+    }
+    
+    res.status(401).json({ error: 'Invalid credentials' });
+  });
+
+  app.get('/api/admin/users', (req, res) => {
+    const admins = loadAdmins();
+    res.json(admins.map(a => ({ username: a.username })));
+  });
+
+  app.post('/api/admin/users', (req, res) => {
+    const { username, password } = req.body;
+    
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Username and password required' });
+    }
+    
+    if (username === 'superadmin') {
+      return res.status(400).json({ error: 'Cannot use reserved username' });
+    }
+    
+    const admins = loadAdmins();
+    
+    if (admins.length >= 5) {
+      return res.status(400).json({ error: 'Maximum 5 sub-admins allowed' });
+    }
+    
+    if (admins.some(a => a.username === username)) {
+      return res.status(400).json({ error: 'Username already exists' });
+    }
+    
+    admins.push({ username, password, isSuperAdmin: false });
+    saveAdmins(admins);
+    
+    res.json({ success: true });
+  });
+
+  app.delete('/api/admin/users/:username', (req, res) => {
+    const { username } = req.params;
+    const admins = loadAdmins();
+    const filtered = admins.filter(a => a.username !== username);
+    
+    if (filtered.length === admins.length) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    
+    saveAdmins(filtered);
+    res.json({ success: true });
+  });
+
   // Admin API endpoints
   app.patch('/api/admin/products/:id', async (req, res) => {
     try {
