@@ -145,16 +145,11 @@ function ProductsManager() {
   const { data: products, isLoading } = useQuery<Product[]>({
     queryKey: ['/api/products'],
   });
-  const { data: stockData } = useQuery<{ success: boolean; items: Array<{ sku: string; stock: number }> }>({
-    queryKey: ['/api/admin/moysklad/stock'],
+  const { data: stockData } = useQuery<Record<string, number>>({
+    queryKey: ['/api/stock'],
   });
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editData, setEditData] = useState<{ [key: string]: Product }>({});
-
-  const stockMap = new Map<string, number>();
-  stockData?.items?.forEach(item => {
-    stockMap.set(item.sku, item.stock);
-  });
 
   const updateMutation = useMutation({
     mutationFn: async (product: Product) => {
@@ -266,10 +261,10 @@ function ProductsManager() {
         const variants = currentData.variants as ProductVariant[];
 
         const totalStock = variants.reduce((sum, v) => {
-          const stock = stockMap.get(v.sku) || 0;
+          const stock = stockData?.[v.sku] || 0;
           return sum + stock;
         }, 0);
-        const hasStockData = variants.some(v => stockMap.has(v.sku));
+        const hasStockData = variants.some(v => stockData?.[v.sku] !== undefined);
 
         return (
           <Card key={product.id} className="border-primary/30 overflow-hidden">
@@ -411,17 +406,17 @@ function ProductsManager() {
                             onChange={(e) => updateVariantField(product.id, vIndex, 'sku', e.target.value)}
                             className="mt-1"
                           />
-                          {stockMap.has(variant.sku) && (
+                          {variant.sku && stockData && stockData[variant.sku] !== undefined && (
                             <div className={`mt-1 text-xs font-medium ${
-                              (stockMap.get(variant.sku) || 0) <= 0 ? 'text-red-500' : 
-                              (stockMap.get(variant.sku) || 0) < 5 ? 'text-orange-500' : 'text-green-600'
+                              stockData[variant.sku] <= 0 ? 'text-red-500' : 
+                              stockData[variant.sku] < 5 ? 'text-orange-500' : 'text-green-600'
                             }`}>
-                              Остаток: {stockMap.get(variant.sku)} шт
+                              Остаток: {stockData[variant.sku]} шт
                             </div>
                           )}
-                          {!stockMap.has(variant.sku) && variant.sku && (
+                          {variant.sku && stockData && stockData[variant.sku] === undefined && (
                             <div className="mt-1 text-xs text-muted-foreground">
-                              Остаток: нет данных
+                              Остаток: нет связи
                             </div>
                           )}
                         </div>
@@ -764,6 +759,10 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
   ]);
   const [uploading, setUploading] = useState<{ variantId: string; index: number } | null>(null);
 
+  const { data: stockData } = useQuery<Record<string, number>>({
+    queryKey: ['/api/stock'],
+  });
+
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
       return apiRequest('POST', '/api/admin/products', data);
@@ -941,7 +940,7 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-4 gap-2">
                   <div>
                     <label className="text-xs text-muted-foreground">Цвет</label>
                     <Input
@@ -969,6 +968,18 @@ function AddProduct({ onSuccess }: { onSuccess: () => void }) {
                       placeholder="SKU-001"
                       className="mt-1"
                     />
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Остаток</label>
+                    <div className="mt-1 h-9 px-3 flex items-center border rounded-md bg-muted/50">
+                      {variant.sku && stockData ? (
+                        <span className={stockData[variant.sku] > 0 ? 'text-green-600 font-medium' : 'text-red-500'}>
+                          {stockData[variant.sku] ?? 0} шт
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">—</span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
