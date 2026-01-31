@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Package, Search, Backpack, Briefcase, CircleDot, Shield, Box, Wrench, Eye, EyeOff } from 'lucide-react';
+import { Package, Search, Backpack, Briefcase, Shield, Box, Wrench, Eye, EyeOff, ChevronUp } from 'lucide-react';
 import { ProductCard } from '@/components/product-card';
 import { ProductGridSkeleton } from '@/components/loading-skeleton';
 import { EmptyState } from '@/components/empty-state';
@@ -37,7 +37,20 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedBrand, setSelectedBrand] = useState<string>('Все бренды');
   const [showHidden, setShowHidden] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const { isSuperAdmin } = useAdminAuth();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 300);
+    };
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   
   const { data: products, isLoading, error } = useQuery<Product[]>({
     queryKey: ['/api/products'],
@@ -194,6 +207,16 @@ export default function Home() {
             <ProductCard key={product.id} product={product} stockData={isSuperAdmin ? stockData : undefined} />
           ))}
         </div>
+      )}
+
+      {showScrollTop && (
+        <button
+          onClick={scrollToTop}
+          className="fixed bottom-20 right-3 w-10 h-10 bg-primary text-primary-foreground rounded-full shadow-lg flex items-center justify-center z-50 transition-opacity hover:opacity-80"
+          data-testid="button-scroll-top"
+        >
+          <ChevronUp className="w-5 h-5" />
+        </button>
       )}
     </div>
   );
